@@ -134,6 +134,10 @@ namespace KUtils {
 
   std::map<std::string, std::map<std::string, std::string>> parse_macros(const json &m);
 
+  // Restarts this process through guppy_init_script. False, and logged, when
+  // there is no init script to do it, which is a desktop simulator.
+  bool restart_guppy();
+
 };
 
 #endif // __K_UTILS_H__

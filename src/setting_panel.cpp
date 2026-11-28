@@ -1,16 +1,11 @@
 #include "setting_panel.h"
+#include "utils.h"
 #include "i18n.h"
 #include "widget_handle.h"
 #include "config.h"
 #include "update_dialog.h"
 #include "update_check.h"
 #include "spdlog/spdlog.h"
-#include "subprocess.hpp"
-
-#include <experimental/filesystem>
-
-namespace fs = std::experimental::filesystem;
-namespace sp = subprocess;
 
 LV_IMG_DECLARE(network_img);
 LV_IMG_DECLARE(refresh_img);
@@ -102,14 +97,7 @@ void SettingPanel::handle_callback(lv_event_t *event) {
       spoolman_panel.foreground();
     } else if (btn == guppy_restart_btn.get_container()) {
       spdlog::trace("restart guppy pressed");
-      Config *conf = Config::get_instance();
-      auto init_script = conf->get<std::string>("/guppy_init_script");
-      const fs::path script(init_script);
-      if (fs::exists(script) || init_script.rfind("service guppyscreen", 0) == 0) {
-        sp::call({init_script, "restart"});
-      } else {
-        	spdlog::warn("Failed to restart Guppy Screen. Did not find restart script.");
-      }
+      KUtils::restart_guppy();
     } else if (btn == guppy_update_btn.get_container()) {
       spdlog::trace("update guppy pressed");
       UpdateDialog::show();

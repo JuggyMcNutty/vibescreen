@@ -5,6 +5,7 @@
 #include "config.h"
 #include "state.h"
 #include "spdlog/spdlog.h"
+#include "subprocess.hpp"
 
 #include <cmath>
 #include <time.h>
@@ -22,6 +23,7 @@
 #include <regex>
 
 namespace fs = std::experimental::filesystem;
+namespace sp = subprocess;
 
 namespace KUtils {
 
@@ -550,4 +552,17 @@ namespace KUtils {
       return fallback;
     }
   }
+  bool restart_guppy() {
+    Config *conf = Config::get_instance();
+    auto init_script = conf->get<std::string>("/guppy_init_script");
+    // "service guppyscreen" is a command rather than a path, which is why
+    // the existence check alone was not enough on a K1.
+    if (fs::exists(fs::path(init_script)) || init_script.rfind("service guppyscreen", 0) == 0) {
+      sp::call({init_script, "restart"});
+      return true;
+    }
+    spdlog::warn("Failed to restart Guppy Screen. Did not find restart script.");
+    return false;
+  }
+
   }  // namespace KUtils

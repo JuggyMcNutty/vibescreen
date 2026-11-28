@@ -52,6 +52,10 @@ class SysInfoPanel {
   lv_obj_t *theme_dd;
   uint32_t theme;
 
+  lv_obj_t *language_cont;
+  lv_obj_t *language_dd;
+  uint32_t language;
+
   ButtonContainer back_btn;
 
   static std::vector<std::string> log_levels;

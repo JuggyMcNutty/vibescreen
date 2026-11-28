@@ -93,6 +93,11 @@ FineTunePanel::FineTunePanel(KWebSocketClient &websocket_client, std::mutex &l)
 
   lv_obj_set_style_text_font(zoffset_note, &guppy_font_12, LV_STATE_DEFAULT);
   lv_label_set_text(zoffset_note, "");
+  // Wraps within the column rather than running off it, which a translation
+  // longer than "Lost on restart" does.
+  lv_obj_set_width(zoffset_note, LV_PCT(100));
+  lv_label_set_long_mode(zoffset_note, LV_LABEL_LONG_WRAP);
+  lv_obj_set_style_text_align(zoffset_note, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_move_to_index(zoffset_note, 1);
   // Pulled up towards the Z tile. Spaced evenly it sits halfway to the PA tile
   // and reads as belonging to either.

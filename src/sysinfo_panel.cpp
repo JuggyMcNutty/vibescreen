@@ -93,6 +93,32 @@ static int32_t choice_index(const std::vector<Choice> &choices, int32_t value) {
 // control. The label used to be aligned left and the control right inside the
 // same box, so a long label ran underneath the control, which a translation
 // does as soon as it is longer than the English.
+// Offers the restart a language change needs. Asked in the language being
+// left, which is the one the user just read the list in.
+static void prompt_restart() {
+  static const char *btns[] = {tr("Restart Guppy"), tr("Cancel"), ""};
+  lv_obj_t *box = lv_msgbox_create(NULL, NULL,
+				   tr("Restart Guppy Screen now to show the new language?"),
+				   btns, false);
+  lv_obj_t *text = lv_msgbox_get_text(box);
+  lv_obj_set_width(text, LV_PCT(100));
+  lv_obj_set_style_text_align(text, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_set_width(box, LV_PCT(60));
+  lv_obj_t *btnm = lv_msgbox_get_btns(box);
+  lv_obj_set_size(btnm, LV_PCT(100), lv_font_get_line_height(lv_obj_get_style_text_font(btnm, LV_PART_ITEMS)) * 5 / 2);
+  lv_btnmatrix_set_btn_ctrl(btnm, 0, LV_BTNMATRIX_CTRL_CHECKED);
+  lv_obj_center(box);
+  lv_obj_add_event_cb(box, [](lv_event_t *e) {
+    lv_obj_t *obj = lv_obj_get_parent(lv_event_get_target(e));
+    KGuard::event("SysInfoPanel language restart", [&] {
+      if (lv_msgbox_get_active_btn(obj) == 0) {
+	KUtils::restart_guppy();
+      }
+    });
+    lv_msgbox_close(obj);
+  }, LV_EVENT_VALUE_CHANGED, NULL);
+}
+
 static lv_obj_t *setting_row(lv_obj_t *row, lv_obj_t *control, const char *text) {
   lv_obj_set_size(row, LV_PCT(100), LV_SIZE_CONTENT);
   lv_obj_set_style_pad_all(row, 0, 0);
@@ -129,6 +155,9 @@ static void fit_dropdown(lv_obj_t *dd) {
     + lv_obj_get_style_pad_right(dd, LV_PART_MAIN)
     + 2 * lv_obj_get_style_border_width(dd, LV_PART_MAIN);
   lv_obj_set_width(dd, widest + arrow.x + pad + lv_obj_get_style_pad_column(lv_obj_get_parent(dd), 0));
+  // Shorter than the theme's dropdown, so eight settings fit the column at
+  // 800x480 without scrolling.
+  lv_obj_set_style_pad_ver(dd, lv_font_get_line_height(font) / 3, LV_PART_MAIN);
   lv_obj_set_style_max_width(dd, LV_PCT(60), LV_PART_MAIN);
 }
 
@@ -166,6 +195,10 @@ SysInfoPanel::SysInfoPanel()
   , theme_dd(lv_dropdown_create(theme_cont))
   , theme(0)
 
+  , language_cont(lv_obj_create(left_cont))
+  , language_dd(lv_dropdown_create(language_cont))
+  , language(i18n::current())
+
   , back_btn(cont, &back, tr("Back"), &SysInfoPanel::_handle_callback, this)
 {
   lv_obj_move_background(cont);
@@ -173,7 +206,8 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_ROW);
 
-  lv_obj_clear_flag(left_cont, LV_OBJ_FLAG_SCROLLABLE);
+  // Scrolls once the settings outgrow it, which the 272px panel does.
+  lv_obj_set_scroll_dir(left_cont, LV_DIR_VER);
   lv_obj_set_size(left_cont, LV_PCT(50), LV_PCT(100));
   lv_obj_set_flex_flow(left_cont, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(left_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
@@ -305,6 +339,22 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_add_event_cb(theme_dd, &SysInfoPanel::_handle_callback,
                       LV_EVENT_VALUE_CHANGED, this);
 
+  // Each language by its own name, so someone who cannot read the current one
+  // can still find theirs.
+  setting_row(language_cont, language_dd, tr("Language"));
+  std::string names;
+  for (size_t i = 0; i < i18n::language_count; i++) {
+    if (i > 0) {
+      names += "\n";
+    }
+    names += i18n::languages[i].name;
+  }
+  lv_dropdown_set_options(language_dd, names.c_str());
+  fit_dropdown(language_dd);
+  lv_dropdown_set_selected(language_dd, language);
+  lv_obj_add_event_cb(language_dd, &SysInfoPanel::_handle_callback,
+		      LV_EVENT_VALUE_CHANGED, this);
+
 
   lv_obj_add_flag(back_btn.get_container(), LV_OBJ_FLAG_FLOATING);	
   lv_obj_align(back_btn.get_container(), LV_ALIGN_BOTTOM_RIGHT, 0, 0);
@@ -391,6 +441,17 @@ void SysInfoPanel::handle_callback(lv_event_t *e)
       bool inverted = lv_obj_has_state(z_icon_toggle, LV_STATE_CHECKED);
       conf->set<bool>("/invert_z_arrows", inverted);
       conf->save();
+    } else if (obj == language_dd) {
+      auto idx = lv_dropdown_get_selected(language_dd);
+      if (idx != language && idx < i18n::language_count) {
+        language = idx;
+        conf->set<std::string>("/language", i18n::languages[idx].code);
+        conf->save();
+        // Labels are set when panels are built, so a new language needs a
+        // restart. Asked rather than done, since a restart in the middle of
+        // something is not what anyone picking from a list expects.
+        prompt_restart();
+      }
     } else if (obj == theme_dd) {
       auto idx = lv_dropdown_get_selected(theme_dd);
       if (idx != theme) {
