@@ -1,4 +1,5 @@
 #include "tmc_status_panel.h"
+#include "i18n.h"
 #include "utils.h"
 #include "spdlog/spdlog.h"
 
@@ -11,7 +12,7 @@ TmcStatusPanel::TmcStatusPanel(KWebSocketClient &c,
   , cont(lv_obj_create(lv_scr_act()))
   , top(lv_obj_create(cont))
   , toggle(lv_switch_create(top))
-  , back_btn(cont, &back, "Back", [](lv_event_t *e) {
+  , back_btn(cont, &back, tr("Back"), [](lv_event_t *e) {
     TmcStatusPanel *panel = (TmcStatusPanel*)e->user_data;
     if (lv_event_get_code(e) == LV_EVENT_CLICKED) {
       panel->background();

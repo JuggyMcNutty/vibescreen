@@ -1,4 +1,5 @@
 #include "main_panel.h"
+#include "i18n.h"
 #include "utils.h"
 #include "state.h"
 #include "lvgl/lvgl.h"
@@ -49,11 +50,11 @@ MainPanel::MainPanel(KWebSocketClient &websocket,
   , spoolman_panel(sm)
   , temp_cont(lv_obj_create(main_cont))
   , temp_chart(lv_chart_create(main_cont))
-  , homing_btn(main_cont, &move, "Homing", &MainPanel::_handle_homing_cb, this)
-  , extrude_btn(main_cont, &filament_img, "Extrude", &MainPanel::_handle_extrude_cb, this)
-  , action_btn(main_cont, &fan, "Fans", &MainPanel::_handle_fanpanel_cb, this)
-  , led_btn(main_cont, &light_img, "LED", &MainPanel::_handle_ledpanel_cb, this)
-  , print_btn(main_cont, &print, "Print", &MainPanel::_handle_print_cb, this)
+  , homing_btn(main_cont, &move, tr("Homing"), &MainPanel::_handle_homing_cb, this)
+  , extrude_btn(main_cont, &filament_img, tr("Extrude"), &MainPanel::_handle_extrude_cb, this)
+  , action_btn(main_cont, &fan, tr("Fans"), &MainPanel::_handle_fanpanel_cb, this)
+  , led_btn(main_cont, &light_img, tr("LED"), &MainPanel::_handle_ledpanel_cb, this)
+  , print_btn(main_cont, &print, tr("Print"), &MainPanel::_handle_print_cb, this)
 {
     lv_style_init(&style);
     lv_style_set_img_recolor_opa(&style, LV_OPA_30);

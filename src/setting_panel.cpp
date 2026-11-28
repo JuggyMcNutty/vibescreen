@@ -1,4 +1,5 @@
 #include "setting_panel.h"
+#include "i18n.h"
 #include "widget_handle.h"
 #include "config.h"
 #include "update_dialog.h"
@@ -30,18 +31,18 @@ SettingPanel::SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
   , wifi_panel()
   , sysinfo_panel()
   , spoolman_panel(sm)
-  , wifi_btn(cont, &network_img, "WIFI", &SettingPanel::_handle_callback, this)
-  , restart_klipper_btn(cont, &refresh_img, "Restart Klipper", &SettingPanel::_handle_callback, this)
-  , restart_firmware_btn(cont, &refresh_img, "Restart\nFirmware", &SettingPanel::_handle_callback, this)
+  , wifi_btn(cont, &network_img, tr("WIFI"), &SettingPanel::_handle_callback, this)
+  , restart_klipper_btn(cont, &refresh_img, tr("Restart Klipper"), &SettingPanel::_handle_callback, this)
+  , restart_firmware_btn(cont, &refresh_img, tr("Restart\nFirmware"), &SettingPanel::_handle_callback, this)
 #ifdef ZBOLT
-  , sysinfo_btn(cont, &info_img, "System", &SettingPanel::_handle_callback, this)
+  , sysinfo_btn(cont, &info_img, tr("System"), &SettingPanel::_handle_callback, this)
 #else
-  , sysinfo_btn(cont, &sysinfo_img, "System", &SettingPanel::_handle_callback, this)
+  , sysinfo_btn(cont, &sysinfo_img, tr("System"), &SettingPanel::_handle_callback, this)
 #endif
-  , spoolman_btn(cont, &spoolman_img, "Spoolman", &SettingPanel::_handle_callback, this)
-  , guppy_restart_btn(cont, &refresh_img, "Restart Guppy", &SettingPanel::_handle_callback, this)
-  , guppy_update_btn(cont, &update_img, "Update Guppy", &SettingPanel::_handle_callback, this)
-  , printer_select_btn(cont, &print, "Printers", &SettingPanel::_handle_callback, this)
+  , spoolman_btn(cont, &spoolman_img, tr("Spoolman"), &SettingPanel::_handle_callback, this)
+  , guppy_restart_btn(cont, &refresh_img, tr("Restart Guppy"), &SettingPanel::_handle_callback, this)
+  , guppy_update_btn(cont, &update_img, tr("Update Guppy"), &SettingPanel::_handle_callback, this)
+  , printer_select_btn(cont, &print, tr("Printers"), &SettingPanel::_handle_callback, this)
 {
   KWidget::null_on_delete(&cont);
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
@@ -121,9 +122,9 @@ void SettingPanel::handle_callback(lv_event_t *event) {
 
 void SettingPanel::refresh_update_notice() {
   if (UpdateCheck::update_available()) {
-    guppy_update_btn.set_label("Update Available");
+    guppy_update_btn.set_label(tr("Update Available"));
   } else {
-    guppy_update_btn.set_label("Update Guppy");
+    guppy_update_btn.set_label(tr("Update Guppy"));
   }
 }
 

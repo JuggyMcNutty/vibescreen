@@ -1,4 +1,5 @@
 #include "led_panel.h"
+#include "i18n.h"
 #include "state.h"
 #include "utils.h"
 #include "spdlog/spdlog.h"
@@ -12,7 +13,7 @@ LedPanel::LedPanel(KWebSocketClient &websocket_client, std::mutex &lock)
   , ws(websocket_client)
   , ledpanel_cont(lv_obj_create(lv_scr_act()))
   , leds_cont(lv_obj_create(ledpanel_cont))
-  , back_btn(ledpanel_cont, &back, "Back", &LedPanel::_handle_callback, this)
+  , back_btn(ledpanel_cont, &back, tr("Back"), &LedPanel::_handle_callback, this)
 {
     lv_obj_clear_flag(ledpanel_cont, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(ledpanel_cont, lv_pct(100), lv_pct(100));
@@ -76,8 +77,8 @@ void LedPanel::init(json &l) {
 	led_cb = &LedPanel::_handle_led_update_generic;
     }
 
-    auto lptr = std::make_shared<SliderContainer>(leds_cont, display_name.c_str(), &cancel, "Off",
-						  &light_img, "Max", led_cb, this);
+    auto lptr = std::make_shared<SliderContainer>(leds_cont, display_name.c_str(), &cancel, tr("Off"),
+						  &light_img, tr("Max"), led_cb, this);
     leds.insert({key, lptr});
   }
 

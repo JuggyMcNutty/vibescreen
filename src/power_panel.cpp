@@ -1,4 +1,5 @@
 #include "power_panel.h"
+#include "i18n.h"
 #include "utils.h"
 #include "spdlog/spdlog.h"
 
@@ -10,7 +11,7 @@ PowerPanel::PowerPanel(KWebSocketClient &websocket_client, std::mutex &l)
   : ws(websocket_client)
   , lv_lock(l)
   , cont(lv_obj_create(lv_scr_act()))
-  , back_btn(cont, &back, "Back", &PowerPanel::_handle_callback, this)
+  , back_btn(cont, &back, tr("Back"), &PowerPanel::_handle_callback, this)
 {
   lv_obj_move_background(cont);
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));

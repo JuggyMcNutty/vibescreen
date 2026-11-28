@@ -76,9 +76,9 @@ SYMBOLS = ("61441,61448,61451,61452,61453,61457,61459,61461,61465,61468,61473,"
            "61724,61732,61787,61931,62016,62017,62018,62019,62020,62087,62099,"
            "62212,62189,62810,63426,63650")
 
-# A C string literal, allowing escapes, with nothing but whitespace (and so
-# adjacent-literal concatenation) between tr( and it.
-TR_CALL = re.compile(r'\btr\(\s*((?:"(?:[^"\\\n]|\\.)*"\s*)+)\)')
+# tr("..."), trf("...", args) and N_("..."): a C string literal, allowing
+# escapes and adjacent-literal concatenation, as the first argument.
+TR_CALL = re.compile(r'\b(?:trf?|N_)\(\s*((?:"(?:[^"\\\n]|\\.)*"\s*)+)[,)]')
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 

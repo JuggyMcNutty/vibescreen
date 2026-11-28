@@ -1,7 +1,11 @@
 #ifndef __I18N_H__
 #define __I18N_H__
 
+#include "spdlog/spdlog.h"
+
 #include <cstddef>
+#include <string>
+#include <utility>
 
 // UI translation, keyed on the English text.
 //
@@ -20,6 +24,28 @@
 // Translate what the user reads. Never what Klipper or Moonraker reads: gcode,
 // macro and object names, and any label the code later reads back as a value.
 const char *tr(const char *en);
+
+// Marks a literal for extraction without translating it where it stands, for
+// tables built before the language is known or looked up by index later. The
+// code that displays it calls tr() on it.
+#define N_(s) (s)
+
+// fmt::format over a translated format string. The catalog is data, so its
+// format string is checked at run time rather than compiled; scripts/i18n.py
+// check refuses a translation whose {} differ from the English, and if one
+// gets through anyway this formats the English instead of throwing into LVGL.
+template <typename... Args>
+std::string trf(const char *en, Args &&...args) {
+  const char *t = tr(en);
+  if (t != en) {
+    try {
+      return fmt::format(fmt::runtime(t), std::forward<Args>(args)...);
+    } catch (const std::exception &e) {
+      spdlog::error("bad translation of '{}': {}", en, e.what());
+    }
+  }
+  return fmt::format(fmt::runtime(en), std::forward<Args>(args)...);
+}
 
 namespace i18n {
   struct Entry {

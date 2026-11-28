@@ -1,4 +1,5 @@
 #include "button_container.h"
+#include "i18n.h"
 #include "config.h"
 #include "spdlog/spdlog.h"
 
@@ -110,7 +111,7 @@ void ButtonContainer::handle_callback(lv_event_t *e) {
 }
 
 void ButtonContainer::handle_prompt() {
-  static const char * btns[] = {"Confirm", "Cancel", ""};
+  static const char * btns[] = {tr("Confirm"), tr("Cancel"), ""};
 
   lv_obj_t *mbox1 = lv_msgbox_create(NULL, NULL, prompt_text.c_str(), btns, false);
   lv_obj_t *msg = ((lv_msgbox_t*)mbox1)->text;

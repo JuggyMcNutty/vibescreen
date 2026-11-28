@@ -1,4 +1,5 @@
 #include "homing_panel.h"
+#include "i18n.h"
 #include "utils.h"
 #include "state.h"
 #include "spdlog/spdlog.h"
@@ -21,23 +22,23 @@ HomingPanel::HomingPanel(KWebSocketClient &websocket_client, std::mutex &lock)
   : NotifyConsumer(lock)
   , ws(websocket_client)
   , homing_cont(lv_obj_create(lv_scr_act()))
-  , home_all_btn(homing_cont, &home, "Home All", &HomingPanel::_handle_callback, this)
-  , home_xy_btn(homing_cont, &home, "Home XY", &HomingPanel::_handle_callback, this)
+  , home_all_btn(homing_cont, &home, tr("Home All"), &HomingPanel::_handle_callback, this)
+  , home_xy_btn(homing_cont, &home, tr("Home XY"), &HomingPanel::_handle_callback, this)
   , y_up_btn(homing_cont, &arrow_up, "Y+", &HomingPanel::_handle_callback, this)
   , y_down_btn(homing_cont, &arrow_down, "Y-", &HomingPanel::_handle_callback, this)    
   , x_up_btn(homing_cont, &arrow_right, "X+", &HomingPanel::_handle_callback, this)
   , x_down_btn(homing_cont, &arrow_left, "X-", &HomingPanel::_handle_callback, this)
   , z_up_btn(homing_cont, &z_farther, "Z+", &HomingPanel::_handle_callback, this)
   , z_down_btn(homing_cont, &z_closer, "Z-", &HomingPanel::_handle_callback, this)
-  , emergency_btn(homing_cont, &emergency, "Stop", &HomingPanel::_handle_callback, this,
-		  "Do you want to emergency stop?",
+  , emergency_btn(homing_cont, &emergency, tr("Stop"), &HomingPanel::_handle_callback, this,
+		  tr("Do you want to emergency stop?"),
 		  [&websocket_client]() {
 		    spdlog::debug("emergency stop pressed");
 		    websocket_client.send_jsonrpc("printer.emergency_stop");
 		  })
-  , motoroff_btn(homing_cont, &motor_off_img, "Motor Off", &HomingPanel::_handle_callback, this)
-  , back_btn(homing_cont, &back, "Back", &HomingPanel::_handle_callback, this)
-  , distance_selector(homing_cont, "Move Distance (mm)",
+  , motoroff_btn(homing_cont, &motor_off_img, tr("Motor Off"), &HomingPanel::_handle_callback, this)
+  , back_btn(homing_cont, &back, tr("Back"), &HomingPanel::_handle_callback, this)
+  , distance_selector(homing_cont, tr("Move Distance (mm)"),
 		     {".1", ".5", "1", "5", "10", "25", "50", ""}, 2, 70, 15, &HomingPanel::_handle_selector_cb, this)
 {
   lv_obj_clear_flag(homing_cont, LV_OBJ_FLAG_SCROLLABLE);

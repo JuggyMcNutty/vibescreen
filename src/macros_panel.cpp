@@ -1,4 +1,5 @@
 #include "macros_panel.h"
+#include "i18n.h"
 #include "widget_handle.h"
 #include "state.h"
 #include "utils.h"
@@ -24,7 +25,7 @@ MacrosPanel::MacrosPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent)
 
   lv_obj_align(show_hide_switch, LV_ALIGN_RIGHT_MID, 0, 0);
   lv_obj_t *label = lv_label_create(top_controls);
-  lv_label_set_text(label, "Show Hidden");
+  lv_label_set_text(label, tr("Show Hidden"));
   lv_obj_align_to(label, show_hide_switch, LV_ALIGN_OUT_LEFT_MID, 0, 0);
   lv_obj_add_event_cb(show_hide_switch, &MacrosPanel::_handle_hide_show, LV_EVENT_VALUE_CHANGED, this);
   

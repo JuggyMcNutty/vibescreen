@@ -1,4 +1,5 @@
 #include "extruder_panel.h"
+#include "i18n.h"
 #include "state.h"
 #include "config.h"
 #include "utils.h"
@@ -82,21 +83,21 @@ ExtruderPanel::ExtruderPanel(KWebSocketClient &websocket_client,
   , spoolman_panel(sm)
   , extruder_temp(ws, panel_cont, &extruder, 150,
 	  "Extruder", lv_palette_main(LV_PALETTE_RED), false, true, numpad, "extruder", NULL, NULL)
-  , temp_selector(panel_cont, "Extruder Temperature (C)",
+  , temp_selector(panel_cont, tr("Extruder Temperature (C)"),
 		  {"180", "190", "200", "210", "220", "230", "240", ""}, 6, &ExtruderPanel::_handle_callback, this)
-  , length_selector(panel_cont, "Extrude Length (mm)",
+  , length_selector(panel_cont, tr("Extrude Length (mm)"),
 		    {"5", "10", "15", "20", "25", "30", "35", ""}, 1, &ExtruderPanel::_handle_callback, this)
-  , speed_selector(panel_cont, "Extrude Speed (mm/s)",
+  , speed_selector(panel_cont, tr("Extrude Speed (mm/s)"),
 		   {"1", "2", "5", "10", "25", "35", "50", ""}, 2, &ExtruderPanel::_handle_callback, this)
   , rightside_btns_cont(lv_obj_create(panel_cont))
   , leftside_btns_cont(lv_obj_create(panel_cont))
-  , load_btn(leftside_btns_cont, &load_filament_img, "Load", &ExtruderPanel::_handle_callback, this)
-  , unload_btn(leftside_btns_cont, &unload_filament_img, "Unload", &ExtruderPanel::_handle_callback, this)
-  , cooldown_btn(leftside_btns_cont, &cooldown_img, "Cooldown", &ExtruderPanel::_handle_callback, this)
-  , spoolman_btn(rightside_btns_cont, &spoolman_img, "Spoolman", &ExtruderPanel::_handle_callback, this)
-  , extrude_btn(rightside_btns_cont, &extrude_img, "Extrude", &ExtruderPanel::_handle_callback, this)
-  , retract_btn(rightside_btns_cont, &retract_img, "Retract", &ExtruderPanel::_handle_callback, this)
-  , back_btn(rightside_btns_cont, &back, "Back", &ExtruderPanel::_handle_callback, this)
+  , load_btn(leftside_btns_cont, &load_filament_img, tr("Load"), &ExtruderPanel::_handle_callback, this)
+  , unload_btn(leftside_btns_cont, &unload_filament_img, tr("Unload"), &ExtruderPanel::_handle_callback, this)
+  , cooldown_btn(leftside_btns_cont, &cooldown_img, tr("Cooldown"), &ExtruderPanel::_handle_callback, this)
+  , spoolman_btn(rightside_btns_cont, &spoolman_img, tr("Spoolman"), &ExtruderPanel::_handle_callback, this)
+  , extrude_btn(rightside_btns_cont, &extrude_img, tr("Extrude"), &ExtruderPanel::_handle_callback, this)
+  , retract_btn(rightside_btns_cont, &retract_img, tr("Retract"), &ExtruderPanel::_handle_callback, this)
+  , back_btn(rightside_btns_cont, &back, tr("Back"), &ExtruderPanel::_handle_callback, this)
   , load_filament_macro("LOAD_FILAMENT")
   , unload_filament_macro("UNLOAD_FILAMENT")
   , cooldown_macro("SET_HEATER_TEMPERATURE HEATER=extruder TARGET=0")

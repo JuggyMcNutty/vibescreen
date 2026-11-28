@@ -1,4 +1,5 @@
 #include "sysinfo_panel.h"
+#include "i18n.h"
 #include "utils.h"
 #include "config.h"
 #include "update_check.h"
@@ -48,23 +49,23 @@ struct Choice {
 
 // Signed, because Never is -1.
 static const std::vector<Choice> sleep_choices = {
-  {"Never", -1},
-  {"5 Minutes", 300},
-  {"10 Minutes", 600},
-  {"30 Minutes", 1800},
-  {"1 Hour", 3600},
-  {"5 Hours", 18000}
+  {N_("Never"), -1},
+  {N_("5 Minutes"), 300},
+  {N_("10 Minutes"), 600},
+  {N_("30 Minutes"), 1800},
+  {N_("1 Hour"), 3600},
+  {N_("5 Hours"), 18000}
 };
 
 // How often to ask GitHub whether there is a newer release. Hourly is the
 // floor: the check spawns update.sh, and there is nothing to gain from asking
 // more often than releases appear.
 static const std::vector<Choice> update_choices = {
-  {"Hourly", 1},
-  {"6 Hours", 6},
-  {"12 Hours", 12},
-  {"Daily", 24},
-  {"Weekly", 168}
+  {N_("Hourly"), 1},
+  {N_("6 Hours"), 6},
+  {N_("12 Hours"), 12},
+  {N_("Daily"), 24},
+  {N_("Weekly"), 168}
 };
 
 static std::string choice_options(const std::vector<Choice> &choices) {
@@ -73,7 +74,7 @@ static std::string choice_options(const std::vector<Choice> &choices) {
     if (!opts.empty()) {
       opts += "\n";
     }
-    opts += c.label;
+    opts += tr(c.label);
   }
   return opts;
 }
@@ -122,7 +123,7 @@ SysInfoPanel::SysInfoPanel()
   , theme_dd(lv_dropdown_create(theme_cont))
   , theme(0)
 
-  , back_btn(cont, &back, "Back", &SysInfoPanel::_handle_callback, this)
+  , back_btn(cont, &back, tr("Back"), &SysInfoPanel::_handle_callback, this)
 {
   lv_obj_move_background(cont);
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
@@ -143,7 +144,7 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_t *l = lv_label_create(disp_sleep_cont);
   lv_obj_set_size(disp_sleep_cont, LV_PCT(100), LV_SIZE_CONTENT);
   lv_obj_set_style_pad_all(disp_sleep_cont, 0, 0);
-  lv_label_set_text(l, "Display Sleep");
+  lv_label_set_text(l, tr("Display Sleep"));
   lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_align(display_sleep_dd, LV_ALIGN_RIGHT_MID, 0, 0);
   lv_dropdown_set_options(display_sleep_dd, choice_options(sleep_choices).c_str());
@@ -161,7 +162,7 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_set_size(ll_cont, LV_PCT(100), LV_SIZE_CONTENT);
   lv_obj_set_style_pad_all(ll_cont, 0, 0);
   l = lv_label_create(ll_cont);
-  lv_label_set_text(l, "Log Level");
+  lv_label_set_text(l, tr("Log Level"));
   lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_align(loglevel_dd, LV_ALIGN_RIGHT_MID, 0, 0);
 
@@ -187,7 +188,7 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_set_style_pad_all(estop_toggle_cont, 0, 0);
 
   l = lv_label_create(estop_toggle_cont);
-  lv_label_set_text(l, "Prompt Emergency Stop");
+  lv_label_set_text(l, tr("Prompt Emergency Stop"));
   lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_align(prompt_estop_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
 
@@ -210,7 +211,7 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_set_style_pad_all(z_icon_toggle_cont, 0, 0);
 
   l = lv_label_create(z_icon_toggle_cont);
-  lv_label_set_text(l, "Invert Z Arrows");
+  lv_label_set_text(l, tr("Invert Z Arrows"));
   lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_align(z_icon_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
 
@@ -234,7 +235,7 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_set_style_pad_all(update_check_cont, 0, 0);
 
   l = lv_label_create(update_check_cont);
-  lv_label_set_text(l, "Check for Updates");
+  lv_label_set_text(l, tr("Check for Updates"));
   lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_align(update_check_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
 
@@ -253,7 +254,7 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_set_style_pad_all(update_interval_cont, 0, 0);
 
   l = lv_label_create(update_interval_cont);
-  lv_label_set_text(l, "Check Every");
+  lv_label_set_text(l, tr("Check Every"));
   lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_align(update_interval_dd, LV_ALIGN_RIGHT_MID, 0, 0);
   lv_dropdown_set_options(update_interval_dd, choice_options(update_choices).c_str());
@@ -273,7 +274,7 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_set_size(theme_cont, LV_PCT(100), LV_SIZE_CONTENT);
   lv_obj_set_style_pad_all(theme_cont, 0, 0);
   l = lv_label_create(theme_cont);
-  lv_label_set_text(l, "Theme Color");
+  lv_label_set_text(l, tr("Theme Color"));
   lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_align(theme_dd, LV_ALIGN_RIGHT_MID, 0, 0);
 
@@ -309,7 +310,7 @@ void SysInfoPanel::foreground() {
 
   auto ifaces = KUtils::get_interfaces();
   std::vector<std::string> network_detail;
-  network_detail.push_back("Network");
+  network_detail.push_back(tr("Network"));
   for (auto &iface : ifaces) {
     auto ip = KUtils::interface_ip(iface);
     network_detail.push_back(fmt::format("\t{}: {}", iface, ip));
