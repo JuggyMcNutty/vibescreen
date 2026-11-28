@@ -1383,6 +1383,36 @@ Sizing the box to its content would fix all of them. The buttons float, so
 that needs them back in the layout, or the text height measured, rather than
 just a different percentage.
 
+### M12. Input Shaper's Back label ran off the bottom of the K1 Max (fixed)
+
+Reported on issue #8 on 2026-11-05, once the USB fix let the reporter reach
+the rest of the UI: on the Input Shaper panel "the Back button's text is
+outside the screen". It was not caused by the #8 work. The panel had not
+changed since `d6a18e0`, and the rail has been this way since `fb854a0`.
+
+The simulator and the printer drew it in different fonts. `src/main.cpp` picks
+the theme's default font once per half, and the device half took Montserrat 20
+at 800x480 while the simulator took 16. The rail was laid out with a fixed 16px
+gap, and its comment said five buttons came to 410px of a 478px column. That
+was measured in the simulator's font. At 16 the five come to 474px, at 20 they
+come to 494px, so on the printer the column scrolled and Back's label sat below
+the edge. A simulator built with the device's font reproduces the report
+exactly, scrollbar and all.
+
+Two changes. The simulator now takes 20 too, so a layout checked there is
+checked against what ships. And the rail's gap is no longer guessed:
+`KLayout::fit_column` (`src/layout.cpp`) works it out from the column's height
+and its visible children each time the layout runs, with a 2px floor, and
+leaves the column to scroll when even that does not fit. That is 480x272, or a
+translated label that wraps. SPACE_EVENLY was not an option, because LVGL's
+`place_content` hands a shortfall out as negative gaps, which is what put every
+label on the icon below it on the small panel before `fb854a0`.
+
+Every other panel was swept in the simulator at both sizes with the new font
+on 2026-11-28. Nothing else overflows at 800x480. At 480x272 the fan panel cuts
+the third fan's labels at the bottom edge, because it only turns on scrolling
+for more than three fans. That predates this and is left open here.
+
 ## On mining `pellcorp/grumpyscreen`
 
 Worth recalibrating the expectation here. The fork is 233 commits ahead and 0
@@ -1438,7 +1468,7 @@ from elsewhere again.
 ## Suggested order
 
 Done: everything except C7, C22, B10, M2, M9 and M11. C1 to C6, C8 to C21,
-C23 to C27, B1 to B9, M1, M3 to M8, M10, and the `KUtils` parse helpers.
+C23 to C27, B1 to B9, M1, M3 to M8, M10, M12, and the `KUtils` parse helpers.
 
 Remaining:
 

@@ -2,6 +2,7 @@
 #include "state.h"
 #include "utils.h"
 #include "config.h"
+#include "layout.h"
 #include "spdlog/spdlog.h"
 
 #include <algorithm>
@@ -122,7 +123,6 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_set_style_pad_all(cont, 0, 0);
 
   auto scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
-  auto hscale = (double)lv_disp_get_physical_ver_res(NULL) / 480.0;
 
   // The best result of the shown axis, so switching between the plot and the
   // numbers never hides the one line worth acting on.
@@ -160,20 +160,21 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
   lv_label_set_text(freq_label, "0.0 Hz");
 
   lv_obj_set_size(button_cont, LV_PCT(100), LV_PCT(100));
-  // Scrolls rather than clips. Five buttons fit the 480px panel with room to
-  // spare and do not fit the 272px one, where the labels ran into the icon
-  // below them and Back fell off the bottom edge.
+  // Scrolls rather than clips, for when even the smallest gap does not fit:
+  // the 272px panel, or a translated label that wraps to two lines.
   lv_obj_set_scroll_dir(button_cont, LV_DIR_VER);
   lv_obj_set_scrollbar_mode(button_cont, LV_SCROLLBAR_MODE_AUTO);
   lv_obj_set_style_pad_all(button_cont, 0, 0);
   lv_obj_set_flex_flow(button_cont, LV_FLEX_FLOW_COLUMN);
-  // START rather than SPACE_EVENLY, with a fixed gap. Five buttons come to
-  // 410px of a 478px column at 800x480 and 305px of a 271px one at 480x272,
-  // and LVGL's SPACE_EVENLY divides a shortfall into negative gaps, which is
-  // why every label landed on the icon below it on the smaller panel.
+  // START with a gap fitted to what is left, rather than SPACE_EVENLY, which
+  // divides a shortfall into negative gaps and put every label on the icon
+  // below it at 480x272. A fixed 16px gap replaced that and was measured in
+  // the simulator's font, where five buttons came to 474 of 478px; the
+  // printer's larger font makes them 494, and Back's label went off the
+  // bottom of a K1 Max. See docs/audit.md M12.
   lv_obj_set_flex_align(button_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
 			LV_FLEX_ALIGN_CENTER);
-  lv_obj_set_style_pad_row(button_cont, 16 * hscale, 0);
+  KLayout::fit_column(button_cont, 2);
 
   // Selectors are built with an empty caption. Hiding the label rather than
   // leaving it blank is what keeps it out of the container's flex column,
