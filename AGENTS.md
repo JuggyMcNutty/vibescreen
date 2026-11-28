@@ -459,6 +459,13 @@ The difference that bites is fonts. The printer has Montserrat 8, 10, 12, 14,
 link for mips. Check which half you are reading before believing anything in
 that file.
 
+The theme's default font is chosen in `src/main.cpp`, once per half, and the
+two now agree: Montserrat 12 at 480 pixels or less and 20 above. The simulator
+used 16 until 2026-11-28, so every layout was checked against a smaller font
+than the printer draws, and the Input Shaper rail that fitted in the simulator
+put Back's label off the bottom of a K1 Max. Keep them the same. See
+`docs/audit.md` M12.
+
 Both halves do agree on the things that matter for drawing: `LV_COLOR_DEPTH 32`,
 `LV_DRAW_COMPLEX 1`, `LV_USE_CANVAS 1`, and `LV_MEM_CUSTOM 1`, which means
 `lv_mem_alloc` is plain `malloc` and the `LV_MEM_SIZE` in there is dead config
