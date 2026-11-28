@@ -219,6 +219,14 @@ jobs:
         with:
           submodules: recursive
 
+      # Fails when a catalog was edited without regenerating, when a
+      # translation's {} differ from the English, or when a catalog uses a
+      # character the committed fonts cannot draw. Standard library only, and
+      # no network: fonts are regenerated locally, never here. Here because
+      # this job gates the release like the matrix does, and is the cheapest.
+      - name: check translations
+        run: python3 -I scripts/i18n.py check
+
       # libsdl2-dev is the only thing the sim build needs that the image lacks.
       - name: install build dependencies
         run: scripts/ci-apt-install.sh libsdl2-dev

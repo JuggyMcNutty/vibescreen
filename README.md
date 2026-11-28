@@ -180,6 +180,20 @@ release.
 
 Updating also refreshes the Klipper macros this project ships.
 
+## Language
+
+The screen is available in English, Русский, Deutsch, Français, Español,
+Italiano, Português, 简体中文, 日本語 and 한국어. Pick one under Settings >
+System > Language and let it restart.
+
+Every language other than English is a machine draft that no native speaker
+has checked yet. If something reads wrong, the text is in
+[`i18n/`](i18n), one JSON file per language, keyed by the English. Open an
+issue or a pull request against that file. Leave the `{}` in each sentence
+where they are or move them within it, but keep the same number, since each
+is where a value goes. Changing `"reviewed": false` to `true` once a
+language has been read through is welcome too.
+
 ## Uninstalling
 
 ```sh
