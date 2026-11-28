@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <iterator>
 #include <map>
+#include <vector>
 
 #include <experimental/filesystem>
 
@@ -37,45 +38,55 @@ std::vector<std::string> SysInfoPanel::themes = {
   "yellow"
 };
 
-static std::map<int32_t, uint32_t> sleepsec_to_dd_idx = {
-  {-1, 0}, // never
-  {300, 1}, // 5 min
-  {600, 2}, // 10 min
-  {1800, 3}, // 30 min
-  {3600, 4}, // 1 hour
-  {18000, 5} // 5 hour
+// One table per dropdown, in dropdown order, so the selected index is the
+// lookup in both directions. These used to be found by the selected label's
+// text, which stops matching the moment the label is translated.
+struct Choice {
+  const char *label;
+  int32_t value;
 };
 
-// Signed, because Never is -1. In a uint32_t map it was stored as 4294967295
-// and only became -1 again by being narrowed on the way back out, which worked
-// but said the opposite of what it meant.
-static std::map<std::string, int32_t> sleep_label_to_sec = {
-  {"Never", -1}, // never
-  {"5 Minutes", 300}, // 5 min
-  {"10 Minutes", 600}, // 10 min
-  {"30 Minutes", 1800}, // 30 min
-  {"1 Hour", 3600}, // 1 hour
-  {"5 Hours", 18000} // 5 hour
+// Signed, because Never is -1.
+static const std::vector<Choice> sleep_choices = {
+  {"Never", -1},
+  {"5 Minutes", 300},
+  {"10 Minutes", 600},
+  {"30 Minutes", 1800},
+  {"1 Hour", 3600},
+  {"5 Hours", 18000}
 };
 
 // How often to ask GitHub whether there is a newer release. Hourly is the
 // floor: the check spawns update.sh, and there is nothing to gain from asking
 // more often than releases appear.
-static std::map<int32_t, uint32_t> update_hours_to_dd_idx = {
-  {1, 0},
-  {6, 1},
-  {12, 2},
-  {24, 3},
-  {168, 4}
-};
-
-static std::map<std::string, int32_t> update_label_to_hours = {
+static const std::vector<Choice> update_choices = {
   {"Hourly", 1},
   {"6 Hours", 6},
   {"12 Hours", 12},
   {"Daily", 24},
   {"Weekly", 168}
 };
+
+static std::string choice_options(const std::vector<Choice> &choices) {
+  std::string opts;
+  for (const auto &c : choices) {
+    if (!opts.empty()) {
+      opts += "\n";
+    }
+    opts += c.label;
+  }
+  return opts;
+}
+
+// The dropdown index holding value, or -1.
+static int32_t choice_index(const std::vector<Choice> &choices, int32_t value) {
+  for (size_t i = 0; i < choices.size(); i++) {
+    if (choices[i].value == value) {
+      return (int32_t)i;
+    }
+  }
+  return -1;
+}
 
 SysInfoPanel::SysInfoPanel()
   : cont(lv_obj_create(lv_scr_act()))
@@ -135,20 +146,13 @@ SysInfoPanel::SysInfoPanel()
   lv_label_set_text(l, "Display Sleep");
   lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_align(display_sleep_dd, LV_ALIGN_RIGHT_MID, 0, 0);
-  lv_dropdown_set_options(display_sleep_dd,
-			  "Never\n"
-			  "5 Minutes\n"
-			  "10 Minutes\n"
-			  "30 Minutes\n"
-			  "1 Hour\n"
-			  "5 Hours");
+  lv_dropdown_set_options(display_sleep_dd, choice_options(sleep_choices).c_str());
 
   auto v = conf->get_json("/display_sleep_sec");
   if (!v.is_null()) {
-    auto sleep_sec = v.template get<int32_t>();
-    const auto &el = sleepsec_to_dd_idx.find(sleep_sec);
-    if (el != sleepsec_to_dd_idx.end()) {
-      lv_dropdown_set_selected(display_sleep_dd, el->second);
+    int32_t idx = choice_index(sleep_choices, v.template get<int32_t>());
+    if (idx >= 0) {
+      lv_dropdown_set_selected(display_sleep_dd, idx);
     }
   }
   lv_obj_add_event_cb(display_sleep_dd, &SysInfoPanel::_handle_callback,
@@ -252,21 +256,14 @@ SysInfoPanel::SysInfoPanel()
   lv_label_set_text(l, "Check Every");
   lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_align(update_interval_dd, LV_ALIGN_RIGHT_MID, 0, 0);
-  lv_dropdown_set_options(update_interval_dd,
-			  "Hourly\n"
-			  "6 Hours\n"
-			  "12 Hours\n"
-			  "Daily\n"
-			  "Weekly");
+  lv_dropdown_set_options(update_interval_dd, choice_options(update_choices).c_str());
 
   v = conf->get_json("/update_check_interval_hours");
-  if (v.is_number()) {
-    const auto &el = update_hours_to_dd_idx.find(v.template get<int32_t>());
-    if (el != update_hours_to_dd_idx.end()) {
-      lv_dropdown_set_selected(update_interval_dd, el->second);
-    }
-  } else {
-    lv_dropdown_set_selected(update_interval_dd, update_hours_to_dd_idx[24]);
+  int32_t update_idx = v.is_number() ? choice_index(update_choices, v.template get<int32_t>()) : -1;
+  if (update_idx >= 0) {
+    lv_dropdown_set_selected(update_interval_dd, update_idx);
+  } else if (!v.is_number()) {
+    lv_dropdown_set_selected(update_interval_dd, choice_index(update_choices, 24));
   }
 
   lv_obj_add_event_cb(update_interval_dd, &SysInfoPanel::_handle_callback,
@@ -355,13 +352,9 @@ void SysInfoPanel::handle_callback(lv_event_t *e)
       conf->save();
     }
     else if (obj == display_sleep_dd) {
-      char buf[64];
-      lv_dropdown_get_selected_str(display_sleep_dd, buf, sizeof(buf));
-      std::string sleep_label = std::string(buf);
-      const auto &el = sleep_label_to_sec.find(sleep_label);
-      if (el != sleep_label_to_sec.end())
-      {
-        conf->set<int32_t>("/display_sleep_sec", el->second);
+      uint32_t idx = lv_dropdown_get_selected(display_sleep_dd);
+      if (idx < sleep_choices.size()) {
+        conf->set<int32_t>("/display_sleep_sec", sleep_choices[idx].value);
         conf->save();
       }
     }
@@ -374,11 +367,9 @@ void SysInfoPanel::handle_callback(lv_event_t *e)
       UpdateCheck::reconfigure();
     }
     else if (obj == update_interval_dd) {
-      char buf[64];
-      lv_dropdown_get_selected_str(update_interval_dd, buf, sizeof(buf));
-      const auto &el = update_label_to_hours.find(std::string(buf));
-      if (el != update_label_to_hours.end()) {
-        conf->set<int32_t>("/update_check_interval_hours", el->second);
+      uint32_t idx = lv_dropdown_get_selected(update_interval_dd);
+      if (idx < update_choices.size()) {
+        conf->set<int32_t>("/update_check_interval_hours", update_choices[idx].value);
         conf->save();
         UpdateCheck::reconfigure();
       }

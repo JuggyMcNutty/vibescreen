@@ -156,13 +156,17 @@ AutoTmcContainer::~AutoTmcContainer() {
 }
 
 std::string AutoTmcContainer::get_config_macro() {
-  char buf[128];
-  lv_dropdown_get_selected_str(motors_dd, buf, sizeof(buf));
-  std::string motor = std::string(buf);
-  if (motor == "Not Configured") {
+  // Index 0 is "Not Configured", added first in the constructor. Tested by
+  // index because the label is translated and the motor names are not.
+  if (lv_dropdown_get_selected(motors_dd) == 0) {
     return fmt::format("_GUPPY_DELETE_CONFIG SECTION=\"autotune_tmc {}\"", name);
   }
 
+  char buf[128];
+  lv_dropdown_get_selected_str(motors_dd, buf, sizeof(buf));
+  std::string motor = std::string(buf);
+
+  // Sent to Klipper as typed, so these options are never translated.
   lv_dropdown_get_selected_str(tuning_goal_dd, buf, sizeof(buf));
   if (has_sg) {
     auto sg_value = lv_spinbox_get_value(sensorless_threshold);
