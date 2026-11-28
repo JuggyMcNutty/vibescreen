@@ -91,7 +91,7 @@ FineTunePanel::FineTunePanel(KWebSocketClient &websocket_client, std::mutex &l)
   lv_obj_set_flex_flow(values_cont, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(values_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
-  lv_obj_set_style_text_font(zoffset_note, &lv_font_montserrat_12, LV_STATE_DEFAULT);
+  lv_obj_set_style_text_font(zoffset_note, &guppy_font_12, LV_STATE_DEFAULT);
   lv_label_set_text(zoffset_note, "");
   lv_obj_move_to_index(zoffset_note, 1);
   // Pulled up towards the Z tile. Spaced evenly it sits halfway to the PA tile

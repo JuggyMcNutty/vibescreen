@@ -49,12 +49,18 @@ BUILTIN_FONT_DIR = os.path.join(ROOT, "lvgl", "scripts", "built_in_font")
 MONTSERRAT = os.path.join(BUILTIN_FONT_DIR, "Montserrat-Medium.ttf")
 FONTAWESOME = os.path.join(BUILTIN_FONT_DIR, "FontAwesome5-Solid+Brands+Regular.woff")
 
-# Noto Sans CJK SC Regular covers Simplified Chinese and the kana and hangul
-# that ja and ko need. Pinned by tag and hash; a moved or altered file fails
-# here rather than quietly producing different glyphs.
-NOTO_CJK_URL = ("https://raw.githubusercontent.com/notofonts/noto-cjk/"
-                "Sans2.004/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf")
-NOTO_CJK_SHA256 = None  # filled in by the first fonts run, see fetch_cjk
+# Noto Sans CJK, the region subsets, pinned by tag and hash so a moved or
+# altered file fails here rather than quietly producing different glyphs. SC
+# covers Simplified Chinese and the kana Japanese needs; its kanji are Chinese
+# forms, which is an acceptable compromise for a draft and the thing a
+# Japanese reviewer may want to change. Hangul is only in KR.
+NOTO_BASE = "https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/SubsetOTF/"
+CJK_FONTS = [
+    ("cjk", NOTO_BASE + "SC/NotoSansSC-Regular.otf",
+     "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9"),
+    ("kr", NOTO_BASE + "KR/NotoSansKR-Regular.otf",
+     "69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68"),
+]
 
 # The sizes the tree uses. 8 only labels the bed mesh axes with numbers, so it
 # has no CJK fallback. 40 and the others LVGL ships are not used by any of our
@@ -62,10 +68,15 @@ NOTO_CJK_SHA256 = None  # filled in by the first fonts run, see fetch_cjk
 SIZES = [8, 10, 12, 14, 16, 20]
 CJK_SIZES = [10, 12, 14, 16, 20]
 
-# What every guppy_font_N covers, before anything a catalog asks for: ASCII,
-# Latin-1, Latin Extended-A, Cyrillic and the general punctuation block, which
-# is where the typographic quotes and the ellipsis live.
-BASE_RANGES = "0x20-0x7E,0xA0-0x17F,0x400-0x45F,0x2010-0x2027,0x2030-0x203A,0x20AC"
+# What every guppy_font_N covers before anything a catalog asks for: what
+# LVGL's own Montserrat build has, ASCII, the degree sign and the bullet. The
+# rest comes from the catalogs, character by character, and that matters for
+# more than size. LVGL takes a font's line height from its tallest glyph, so
+# adding all of Latin Extended-A for the sake of a few accented capitals made
+# every line of English 4px taller at size 20, which was enough to push the
+# last line of the file details off the panel. A capital with a tall accent
+# in a catalog still costs that, but only where it is used.
+BASE_RANGES = "0x20-0x7E,0xB0,0x2022"
 
 # LVGL's LV_SYMBOL_* set, copied from built_in_font_gen.py so the icons in our
 # labels keep drawing once the built-in fonts are replaced.
@@ -284,17 +295,17 @@ def ttf_cmap(path):
     return cps
 
 
-def fetch_cjk(cache):
-    path = os.path.join(cache, "NotoSansSC-Regular.otf")
+def fetch(cache, url, sha256):
+    path = os.path.join(cache, os.path.basename(url))
     if not os.path.exists(path):
-        print("fetching", NOTO_CJK_URL)
-        with urllib.request.urlopen(NOTO_CJK_URL, timeout=120) as r, open(path + ".part", "wb") as f:
+        print("fetching", url)
+        with urllib.request.urlopen(url, timeout=300) as r, open(path + ".part", "wb") as f:
             f.write(r.read())
         os.replace(path + ".part", path)
     digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
-    if NOTO_CJK_SHA256 and digest != NOTO_CJK_SHA256:
-        die("NotoSansSC-Regular.otf sha256 %s, expected %s" % (digest, NOTO_CJK_SHA256))
-    return path, digest
+    if digest != sha256:
+        die("%s sha256 %s, expected %s" % (os.path.basename(path), digest, sha256))
+    return path
 
 
 def ranges_arg(cps):
@@ -342,31 +353,48 @@ def cmd_fonts():
 
     cache = os.path.join(tempfile.gettempdir(), "guppy-i18n-cache")
     os.makedirs(cache, exist_ok=True)
-    cjk_font, cjk_digest = fetch_cjk(cache)
-    cjk_has = ttf_cmap(cjk_font)
-    # Only what Montserrat lacks goes into the CJK fallback, so Latin text in a
-    # Chinese UI still draws in the same face as everywhere else.
-    cjk = catalog_codepoints(cats, CJK) - latin
-    missing = sorted(c for c in cjk if c not in cjk_has)
-    if missing:
-        die("Noto Sans SC cannot draw %s" % ", ".join("U+%04X" % c for c in missing))
 
+    # Each fallback takes what the fonts before it in the chain lack and it
+    # has, so Latin text in a Chinese UI stays in Montserrat, and a code point
+    # is drawn from exactly one font.
+    want = catalog_codepoints(cats, CJK) - latin
+    fallbacks = []
+    for name, url, sha in CJK_FONTS:
+        path = fetch(cache, url, sha)
+        take = {c for c in want if c in ttf_cmap(path)}
+        want -= take
+        if take:
+            fallbacks.append((name, url, sha, path, take))
+    if want:
+        die("no CJK font can draw %s" % ", ".join("U+%04X" % c for c in sorted(want)))
+
+    for old in os.listdir(FONT_DIR):
+        if old.startswith("guppy_") and old.endswith(".c"):
+            os.remove(os.path.join(FONT_DIR, old))
+
+    # The chain is compiled in with --lv-fallback, since the fonts are const:
+    # guppy_font_N -> guppy_cjk_N -> guppy_kr_N, for each size that has them.
     for size in SIZES:
-        out = os.path.join(FONT_DIR, "guppy_font_%d.c" % size)
-        lv_font_conv(["--size", str(size), "--font", MONTSERRAT, "-r", ranges_arg(latin),
-                      "--font", FONTAWESOME, "-r", SYMBOLS], out)
+        chain = ["guppy_font_%d" % size]
+        if size in CJK_SIZES:
+            chain += ["guppy_%s_%d" % (f[0], size) for f in fallbacks]
+        out = os.path.join(FONT_DIR, chain[0] + ".c")
+        args = ["--size", str(size), "--font", MONTSERRAT, "-r", ranges_arg(latin),
+                "--font", FONTAWESOME, "-r", SYMBOLS]
+        lv_font_conv(args + (["--lv-fallback", chain[1]] if len(chain) > 1 else []), out)
         print("wrote", os.path.relpath(out, ROOT))
-    for size in CJK_SIZES:
-        out = os.path.join(FONT_DIR, "guppy_cjk_%d.c" % size)
-        if cjk:
-            lv_font_conv(["--size", str(size), "--font", cjk_font, "-r", ranges_arg(cjk)], out)
-        print("wrote", os.path.relpath(out, ROOT))
+        for i, (name, _, _, path, take) in enumerate(fallbacks if size in CJK_SIZES else []):
+            out = os.path.join(FONT_DIR, chain[i + 1] + ".c")
+            nxt = chain[i + 2] if i + 2 < len(chain) else None
+            lv_font_conv(["--size", str(size), "--font", path, "-r", ranges_arg(take)]
+                         + (["--lv-fallback", nxt] if nxt else []), out)
+            print("wrote", os.path.relpath(out, ROOT))
 
     manifest = {
         "lv_font_conv": LV_FONT_CONV,
-        "noto_cjk": {"url": NOTO_CJK_URL, "sha256": cjk_digest},
         "latin": ranges_arg(latin),
-        "cjk": ranges_arg(cjk),
+        "fallbacks": [{"name": n, "url": u, "sha256": h, "ranges": ranges_arg(t)}
+                      for n, u, h, _, t in fallbacks],
     }
     write_if_changed(MANIFEST, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
 
@@ -412,8 +440,9 @@ def cmd_check():
     if os.path.exists(MANIFEST):
         manifest = json.load(open(MANIFEST, encoding="utf-8"))
         covered = parse_ranges(manifest["latin"])
-        if manifest["cjk"]:
-            covered |= parse_ranges(manifest["cjk"])
+        for fb in manifest["fallbacks"]:
+            if fb["ranges"]:
+                covered |= parse_ranges(fb["ranges"])
         for code in cats:
             gap = sorted(c for c in catalog_codepoints(cats, [code]) if c not in covered
                          and c not in (0x0A, 0x09))

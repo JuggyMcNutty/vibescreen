@@ -298,7 +298,7 @@ void MeshView::render_legend() {
 
   lv_draw_label_dsc_t dsc;
   lv_draw_label_dsc_init(&dsc);
-  dsc.font = &lv_font_montserrat_8;
+  dsc.font = &guppy_font_8;
   dsc.color = ink();
 
   // The scale is symmetric, so its ends are the reference and its middle is
@@ -526,7 +526,7 @@ void MeshView::render_axes(const Camera &cam) {
 
   lv_draw_label_dsc_t dsc;
   lv_draw_label_dsc_init(&dsc);
-  dsc.font = &lv_font_montserrat_8;
+  dsc.font = &guppy_font_8;
   dsc.color = ink();
 
   // Tipped towards plan view the plane fills the plot and there is no longer
@@ -674,7 +674,7 @@ void MeshView::render_flat() {
 
   lv_draw_label_dsc_t dsc;
   lv_draw_label_dsc_init(&dsc);
-  dsc.font = &lv_font_montserrat_8;
+  dsc.font = &guppy_font_8;
   dsc.align = LV_TEXT_ALIGN_CENTER;
 
   const lv_coord_t label_w = 34;

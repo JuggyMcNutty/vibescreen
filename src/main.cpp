@@ -97,8 +97,8 @@ static void hal_init(lv_color_t primary, lv_color_t secondary) {
     spdlog::debug("resolution {} x {}", width, height);
     lv_disp_t * disp = lv_disp_drv_register(&disp_drv);
     lv_theme_t * th = height <= 480
-      ? lv_theme_default_init(NULL, primary, secondary, true, &lv_font_montserrat_12)
-      : lv_theme_default_init(NULL, primary, secondary, true, &lv_font_montserrat_20);
+      ? lv_theme_default_init(NULL, primary, secondary, true, &guppy_font_12)
+      : lv_theme_default_init(NULL, primary, secondary, true, &guppy_font_20);
     lv_disp_set_theme(disp, th);
 
     evdev_init();
@@ -156,8 +156,8 @@ static void hal_init(lv_color_t primary, lv_color_t secondary)
   // smaller font than it ships with, and the Input Shaper rail that fitted here
   // put Back's label off the bottom of a K1 Max. See docs/audit.md M12.
   lv_theme_t * th = MONITOR_HOR_RES <= 480
-    ? lv_theme_default_init(NULL, primary, secondary, true, &lv_font_montserrat_12)
-    : lv_theme_default_init(NULL, primary, secondary, true, &lv_font_montserrat_20);
+    ? lv_theme_default_init(NULL, primary, secondary, true, &guppy_font_12)
+    : lv_theme_default_init(NULL, primary, secondary, true, &guppy_font_20);
   lv_disp_set_theme(disp, th);
  
   lv_group_t * g = lv_group_create();

@@ -171,7 +171,7 @@ void open_dialog(const std::shared_ptr<Job> &job) {
   d->text = lv_msgbox_get_text(d->box);
   lv_obj_set_width(d->text, LV_PCT(100));
   lv_label_set_long_mode(d->text, LV_LABEL_LONG_WRAP);
-  lv_obj_set_style_text_font(d->text, &lv_font_montserrat_12, 0);
+  lv_obj_set_style_text_font(d->text, &guppy_font_12, 0);
 
   const double hscale = (double)lv_disp_get_physical_ver_res(NULL) / 480.0;
 

@@ -103,7 +103,7 @@ BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
 			LV_FLEX_ALIGN_CENTER);
 
   lv_obj_set_width(stats_label, LV_PCT(100));
-  lv_obj_set_style_text_font(stats_label, &lv_font_montserrat_12, LV_STATE_DEFAULT);
+  lv_obj_set_style_text_font(stats_label, &guppy_font_12, LV_STATE_DEFAULT);
   lv_obj_set_style_text_align(stats_label, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_text(stats_label, "");
 
@@ -115,8 +115,8 @@ BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_set_flex_align(selector_cont, LV_FLEX_ALIGN_SPACE_EVENLY,
 			LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   for (Selector *s : {&view_selector, &matrix_selector}) {
-    lv_obj_set_style_text_font(s->get_label(), &lv_font_montserrat_12, LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(s->get_selector(), &lv_font_montserrat_14, LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(s->get_label(), &guppy_font_12, LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(s->get_selector(), &guppy_font_14, LV_STATE_DEFAULT);
   }
 
   // profile side
@@ -137,7 +137,7 @@ BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
   lv_table_set_col_width(profile_info, 0, 150 * scale);
   lv_table_set_col_width(profile_info, 1, 160 * scale);
   lv_obj_set_height(profile_info, 150 * hscale);
-  lv_obj_set_style_text_font(profile_info, &lv_font_montserrat_12, LV_STATE_DEFAULT);
+  lv_obj_set_style_text_font(profile_info, &guppy_font_12, LV_STATE_DEFAULT);
   lv_obj_set_style_pad_top(profile_info, 5, LV_PART_ITEMS | LV_STATE_DEFAULT);
   lv_obj_set_style_pad_bottom(profile_info, 5, LV_PART_ITEMS | LV_STATE_DEFAULT);
   lv_obj_set_style_border_side(profile_info, LV_BORDER_SIDE_BOTTOM, 0);

@@ -1,0 +1,5 @@
+{
+  "lv_font_conv": "lv_font_conv@1.5.3",
+  "latin": "0x20-0x7E,0xB0,0x2022",
+  "fallbacks": []
+}
