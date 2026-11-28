@@ -1,4 +1,5 @@
 #include "belts_calibration_panel.h"
+#include "i18n.h"
 #include "utils.h"
 #include "config.h"
 #include "spdlog/spdlog.h"
@@ -37,15 +38,15 @@ BeltsCalibrationPanel::BeltsCalibrationPanel(KWebSocketClient &c, std::mutex &l)
   , excite_dd(lv_dropdown_create(excite_control))
   , status_label(lv_label_create(cont))
   , button_cont(lv_obj_create(cont))
-  , calibrate_btn(button_cont, &resume, "Shake Belts", &BeltsCalibrationPanel::_handle_callback, this)
-  , excite_btn(button_cont, &inputshaper_img, "Excitate", &BeltsCalibrationPanel::_handle_callback, this)
-  , emergency_btn(button_cont, &emergency, "Stop", &BeltsCalibrationPanel::_handle_callback, this,
-		  "Do you want to emergency stop?",
+  , calibrate_btn(button_cont, &resume, tr("Shake Belts"), &BeltsCalibrationPanel::_handle_callback, this)
+  , excite_btn(button_cont, &inputshaper_img, tr("Excitate"), &BeltsCalibrationPanel::_handle_callback, this)
+  , emergency_btn(button_cont, &emergency, tr("Stop"), &BeltsCalibrationPanel::_handle_callback, this,
+		  tr("Do you want to emergency stop?"),
 		  [&c]() {
 		    spdlog::debug("emergency stop pressed");
 		    c.send_jsonrpc("printer.emergency_stop");
 		  })
-  , back_btn(button_cont, &back, "Back", &BeltsCalibrationPanel::_handle_callback, this)
+  , back_btn(button_cont, &back, tr("Back"), &BeltsCalibrationPanel::_handle_callback, this)
   , image_fullsized(false)
   , watchdog(NULL)
   , run(RunState::idle)
@@ -76,7 +77,7 @@ BeltsCalibrationPanel::BeltsCalibrationPanel(KWebSocketClient &c, std::mutex &l)
 
   // excite controls
   lv_obj_t *label = lv_label_create(excite_control);
-  lv_label_set_text(label, "Excite Frequency Control");
+  lv_label_set_text(label, tr("Excite Frequency Control"));
   lv_obj_align(label, LV_ALIGN_TOP_LEFT, 0, 0);
 
   lv_obj_clear_flag(excite_control, LV_OBJ_FLAG_SCROLLABLE);
@@ -188,8 +189,8 @@ void BeltsCalibrationPanel::update_available() {
   if (!can_test) {
     excite_btn.disable();
   }
-  set_status(fmt::format("This printer has no {}, so belt calibration is not "
-			 "available.", fmt::join(missing, " or ")));
+  set_status(trf("This printer has no {}, so belt calibration is not "
+		 "available.", fmt::join(missing, tr(" or "))));
 }
 
 void BeltsCalibrationPanel::set_status(const std::string &text) {
@@ -232,7 +233,7 @@ void BeltsCalibrationPanel::request_analysis() {
   run = RunState::analysing;
   run_since = lv_tick_get();
   analysis_produced_result = false;
-  set_status("Comparing the two belts. This takes a few minutes.");
+  set_status(tr("Comparing the two belts. This takes a few minutes."));
 
   ws.gcode_script(fmt::format(
       "RUN_SHELL_COMMAND CMD=guppy_belts_calibration PARAMS={:?}",
@@ -271,15 +272,15 @@ void BeltsCalibrationPanel::check_timeouts() {
 
   if (run != RunState::idle && lv_tick_elaps(run_since) > limit) {
     std::lock_guard<std::mutex> lock(lv_lock);
-    abandon_run("The printer stopped reporting on the belt test. "
-		"Check the Klipper log.");
+    abandon_run(tr("The printer stopped reporting on the belt test. "
+		   "Check the Klipper log."));
   }
 }
 
 void BeltsCalibrationPanel::handle_klippy_gone() {
   std::lock_guard<std::mutex> lock(lv_lock);
   if (run != RunState::idle) {
-    abandon_run("Klipper disconnected while the belt test was running.");
+    abandon_run(tr("Klipper disconnected while the belt test was running."));
   }
 }
 
@@ -305,7 +306,7 @@ void BeltsCalibrationPanel::handle_callback(lv_event_t *event) {
     // second belt, which is upstream #104. Same fault, and same fix, as
     // 6060036 for the input shaper.
     start_test(RunState::testing_b, "1,1", "B",
-	       "Shaking belt B. This takes a few minutes.");
+	       tr("Shaking belt B. This takes a few minutes."));
 
   } else if (btn == excite_btn.get_container()) {
     double excite_hz = (double)lv_slider_get_value(excite_slider) / 10.0 + 1; // [x-1, x+1]
@@ -373,7 +374,7 @@ void BeltsCalibrationPanel::handle_macro_response(json &j) {
   if (run == RunState::testing_b &&
       resp == fmt::format("// Resonances data written to {} file", BELTS_CSV_B)) {
     start_test(RunState::testing_a, "1,-1", "A",
-	       "Shaking belt A. This takes a few minutes.");
+	       tr("Shaking belt A. This takes a few minutes."));
     return;
   }
 
@@ -384,8 +385,8 @@ void BeltsCalibrationPanel::handle_macro_response(json &j) {
   }
 
   if (resp.rfind("// Command {guppy_belts_calibration} timed out", 0) == 0) {
-    abandon_run("Comparing the belts timed out. The K1 is short on memory, so "
-		"this can be the plot rather than the maths.");
+    abandon_run(tr("Comparing the belts timed out. The K1 is short on memory, so "
+		   "this can be the plot rather than the maths."));
     return;
   }
 
@@ -400,7 +401,7 @@ void BeltsCalibrationPanel::handle_macro_response(json &j) {
 
   if (resp.rfind("// Command {guppy_belts_calibration} finished", 0) == 0) {
     if (!analysis_produced_result) {
-      abandon_run("Comparing the belts produced no result. Check the Klipper log.");
+      abandon_run(tr("Comparing the belts produced no result. Check the Klipper log."));
       return;
     }
 

@@ -1,4 +1,5 @@
 #include "print_status_panel.h"
+#include "i18n.h"
 #include "finetune_panel.h"
 #include "state.h"
 #include "utils.h"
@@ -34,31 +35,31 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
   , mini_print_status(mini_parent, &PrintStatusPanel::_handle_callback, this)
   , status_cont(lv_obj_create(lv_scr_act()))
   , buttons_cont(lv_obj_create(status_cont))
-  , finetune_btn(buttons_cont, &fine_tune_img, "Fine Tune", &PrintStatusPanel::_handle_callback, this)
+  , finetune_btn(buttons_cont, &fine_tune_img, tr("Fine Tune"), &PrintStatusPanel::_handle_callback, this)
   // Behind the same prompt as Cancel. A single tap pauses instantly, and this
   // is the screen people tap to wake, so a double tap on a sleeping display
   // pauses the print. Upstream #56.
-  , pause_btn(buttons_cont, &pause_img, "Pause", &PrintStatusPanel::_handle_callback, this,
-	      "Do you want to pause the print?",
+  , pause_btn(buttons_cont, &pause_img, tr("Pause"), &PrintStatusPanel::_handle_callback, this,
+	      tr("Do you want to pause the print?"),
 	      [this]() {
 		spdlog::debug("pause print prompt");
 		ws.send_jsonrpc("printer.print.pause");
 		pause_btn.disable();
 	      })
-  , resume_btn(buttons_cont, &resume, "Resume", &PrintStatusPanel::_handle_callback, this)
-  , cancel_btn(buttons_cont, &cancel, "Cancel", &PrintStatusPanel::_handle_callback, this,
-	       "Do you want to cancel the print?",
+  , resume_btn(buttons_cont, &resume, tr("Resume"), &PrintStatusPanel::_handle_callback, this)
+  , cancel_btn(buttons_cont, &cancel, tr("Cancel"), &PrintStatusPanel::_handle_callback, this,
+	       tr("Do you want to cancel the print?"),
 	       [&websocket_client]() {
 		 spdlog::debug("cancel print prompt");
 		 websocket_client.send_jsonrpc("printer.print.cancel");
 	       })
-  , emergency_btn(buttons_cont, &emergency, "Stop", &PrintStatusPanel::_handle_callback, this,
-		  "Do you want to emergency stop?",
+  , emergency_btn(buttons_cont, &emergency, tr("Stop"), &PrintStatusPanel::_handle_callback, this,
+		  tr("Do you want to emergency stop?"),
 		  [&websocket_client]() {
 		    spdlog::debug("emergency stop pressed");
 		    websocket_client.send_jsonrpc("printer.emergency_stop");
 		  })
-  , back_btn(buttons_cont, &back, "Back", &PrintStatusPanel::_handle_callback, this)
+  , back_btn(buttons_cont, &back, tr("Back"), &PrintStatusPanel::_handle_callback, this)
   , thumbnail_cont(lv_obj_create(status_cont))
   , thumbnail(lv_img_create(thumbnail_cont))
   , pbar_cont(lv_obj_create(thumbnail_cont))

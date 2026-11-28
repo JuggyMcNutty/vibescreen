@@ -1,4 +1,5 @@
 #include "update_dialog.h"
+#include "i18n.h"
 
 #include "event_guard.h"
 #include "subprocess.hpp"
@@ -66,9 +67,9 @@ void run_script(std::shared_ptr<Job> job, std::string script) {
     }
     rc = proc.wait();
   } catch (const std::exception &e) {
-    append(job, fmt::format("\nCould not run {}: {}\n", script, e.what()));
+    append(job, "\n" + trf("Could not run {}: {}", script, e.what()) + "\n");
   } catch (...) {
-    append(job, fmt::format("\nCould not run {}\n", script));
+    append(job, "\n" + trf("Could not run {}", script) + "\n");
   }
   finish(job, rc);
 }
@@ -106,10 +107,10 @@ void refresh(Dialog *d) {
     // Say the outcome in the log as well as the title. The log is what the
     // reader is looking at, and it is the part that stays put when a long run
     // has scrolled the title out of view.
-    out += rc == 0 ? "\nUpdate finished."
-                   : fmt::format("\nUpdate failed, exit code {}.", rc);
+    out += rc == 0 ? std::string("\n") + tr("Update finished.")
+                   : "\n" + trf("Update failed, exit code {}.", rc);
     lv_label_set_text(lv_msgbox_get_title(d->box),
-                      rc == 0 ? "Update finished" : "Update failed");
+                      rc == 0 ? tr("Update finished") : tr("Update failed"));
     // The spinner is hidden rather than deleted and the timer paused rather
     // than deleted, because both go away with the dialog anyway and neither
     // needs LVGL to tear an object down from inside a timer callback.
@@ -158,14 +159,14 @@ void open_dialog(const std::shared_ptr<Job> &job) {
   // empty one leaves lv_msgbox_get_text returning NULL, and the
   // lv_obj_set_width below then spins the LVGL thread forever with no way back.
   if (opening.empty()) {
-    opening = "Working";
+    opening = tr("Working");
   }
 
-  static const char *btns[] = {"Close", ""};
+  static const char *btns[] = {tr("Close"), ""};
   // Close stays available throughout. A modal dialog that cannot be dismissed
   // would also lock out the emergency stop for as long as the download takes,
   // and the run carries on in the background anyway.
-  d->box = lv_msgbox_create(NULL, "Updating Guppy", opening.c_str(), btns, false);
+  d->box = lv_msgbox_create(NULL, tr("Updating Guppy"), opening.c_str(), btns, false);
 
   d->text = lv_msgbox_get_text(d->box);
   lv_obj_set_width(d->text, LV_PCT(100));
@@ -248,18 +249,18 @@ void UpdateDialog::show() {
     if (fs::exists(path)) {
       script = path.string();
     } else {
-      append(job, fmt::format("No update script at {}.\n\nGuppy updates itself "
-                              "with the update.sh installed beside it.\n", path.string()));
+      append(job, trf("No update script at {}.\n\nGuppy updates itself "
+                     "with the update.sh installed beside it.", path.string()) + "\n");
     }
   } catch (const std::exception &e) {
-    append(job, fmt::format("Could not work out where the update script is: {}\n", e.what()));
+    append(job, trf("Could not work out where the update script is: {}", e.what()) + "\n");
   }
 
   if (script.empty()) {
     spdlog::warn("update guppy pressed with no update script to run");
     finish(job, 1);
   } else {
-    append(job, "Running update.sh. Guppy restarts itself if it installs a new version.\n\n");
+    append(job, std::string(tr("Running update.sh. Guppy restarts itself if it installs a new version.")) + "\n\n");
     std::thread(run_script, job, script).detach();
   }
 

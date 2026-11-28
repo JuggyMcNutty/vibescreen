@@ -1,4 +1,5 @@
 #include "limits_panel.h"
+#include "i18n.h"
 #include "utils.h"
 #include "state.h"
 #include "spdlog/spdlog.h"
@@ -11,11 +12,11 @@ LimitsPanel::LimitsPanel(KWebSocketClient &c, std::mutex &l)
   , ws(c)
   , cont(lv_obj_create(lv_scr_act()))
   , limit_cont(lv_obj_create(cont))
-  , velocity(limit_cont, "Velocity (mm/s)", &refresh_img, "Reset", &refresh_img, NULL, &LimitsPanel::_handle_callback, this, "")
-  , acceleration(limit_cont, "Acceleration (mm/s2)", &refresh_img, "Reset", &refresh_img, NULL, &LimitsPanel::_handle_callback, this, "")
-  , square_corner(limit_cont, "Square Corner Velocity (mm/s)", &refresh_img, "Reset", &refresh_img, NULL, &LimitsPanel::_handle_callback, this, "")
-  , accel_to_decel(limit_cont, "Acceleration to Deceleration (mm/s2)", &refresh_img, "Reset", &refresh_img, NULL, &LimitsPanel::_handle_callback, this, "")
-  , back_btn(cont, &back, "Back", &LimitsPanel::_handle_callback, this)
+  , velocity(limit_cont, tr("Velocity (mm/s)"), &refresh_img, tr("Reset"), &refresh_img, NULL, &LimitsPanel::_handle_callback, this, "")
+  , acceleration(limit_cont, tr("Acceleration (mm/s2)"), &refresh_img, tr("Reset"), &refresh_img, NULL, &LimitsPanel::_handle_callback, this, "")
+  , square_corner(limit_cont, tr("Square Corner Velocity (mm/s)"), &refresh_img, tr("Reset"), &refresh_img, NULL, &LimitsPanel::_handle_callback, this, "")
+  , accel_to_decel(limit_cont, tr("Acceleration to Deceleration (mm/s2)"), &refresh_img, tr("Reset"), &refresh_img, NULL, &LimitsPanel::_handle_callback, this, "")
+  , back_btn(cont, &back, tr("Back"), &LimitsPanel::_handle_callback, this)
   , max_velocity_default(1000)
   , max_accel_default(20000)
   , max_accel_to_decel_default(10000)

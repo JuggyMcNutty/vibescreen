@@ -1,6 +1,14 @@
 #include "mini_print_status.h"
+#include "i18n.h"
 #include "widget_handle.h"
 #include "spdlog/spdlog.h"
+
+// Klipper's print_stats states arrive in English and are shown through tr().
+// Listed only so scripts/i18n.py extracts them.
+[[maybe_unused]] static const char *const print_states[] = {
+  N_("standby"), N_("printing"), N_("paused"), N_("complete"),
+  N_("cancelled"), N_("error")
+};
 
 MiniPrintStatus::MiniPrintStatus(lv_obj_t *parent,
 				 lv_event_cb_t cb,
@@ -9,7 +17,7 @@ MiniPrintStatus::MiniPrintStatus(lv_obj_t *parent,
   , progress_bar(lv_arc_create(cont))
   , thumb(lv_img_create(cont))
   , status_label(lv_label_create(cont))
-  , status("n/a")
+  , status(N_("n/a"))
   , eta("...")
 {
   KWidget::null_on_delete(&cont);
@@ -40,7 +48,7 @@ MiniPrintStatus::MiniPrintStatus(lv_obj_t *parent,
   lv_obj_add_flag(cont, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_event_cb(cont, cb, LV_EVENT_CLICKED, user_data);
 
-  lv_label_set_text(status_label, fmt::format("ETA: {}\nStatus: {}", eta, status).c_str());
+  lv_label_set_text(status_label, trf("ETA: {}\nStatus: {}", eta, tr(status.c_str())).c_str());
 
   lv_arc_set_rotation(progress_bar, 270);
   lv_obj_set_size(progress_bar, 40 * scale, 40 * scale);
@@ -79,12 +87,12 @@ lv_obj_t *MiniPrintStatus::get_container() {
 
 void MiniPrintStatus::update_eta(std::string &eta_str) {
   eta = eta_str;
-  lv_label_set_text(status_label, fmt::format("ETA: {}\nStatus: {}", eta, status).c_str());
+  lv_label_set_text(status_label, trf("ETA: {}\nStatus: {}", eta, tr(status.c_str())).c_str());
 }
 
 void MiniPrintStatus::update_status(std::string &status_str) {
   status = status_str;
-  lv_label_set_text(status_label, fmt::format("ETA: {}\nStatus: {}", eta, status).c_str());
+  lv_label_set_text(status_label, trf("ETA: {}\nStatus: {}", eta, tr(status.c_str())).c_str());
 }
 
 void MiniPrintStatus::update_progress(int p) {
@@ -107,6 +115,6 @@ void MiniPrintStatus::reset() {
   ((lv_img_t*)thumb)->src_type = LV_IMG_SRC_SYMBOL;
 
   eta = "...";
-  status = "n/a";  
+  status = N_("n/a");  
 }
 

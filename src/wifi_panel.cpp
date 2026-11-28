@@ -1,4 +1,5 @@
 #include "wifi_panel.h"
+#include "i18n.h"
 #include "utils.h"
 #include "config.h"
 #include "spdlog/spdlog.h"
@@ -74,7 +75,7 @@ WifiPanel::WifiPanel()
   , wifi_label(lv_label_create(prompt_cont))
   , password_input(lv_textarea_create(prompt_cont))
   , forget_btn(lv_btn_create(prompt_cont))
-  , back_btn(cont, &back, "Back", &WifiPanel::_handle_back_btn, this)
+  , back_btn(cont, &back, tr("Back"), &WifiPanel::_handle_back_btn, this)
   , kb(lv_keyboard_create(cont))
 {
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
@@ -140,7 +141,7 @@ WifiPanel::WifiPanel()
   lv_obj_align(forget_btn, LV_ALIGN_TOP_MID, 0, 130);
   lv_obj_add_event_cb(forget_btn, &WifiPanel::_handle_forget_btn, LV_EVENT_CLICKED, this);
   lv_obj_t *forget_label = lv_label_create(forget_btn);
-  lv_label_set_text(forget_label, LV_SYMBOL_TRASH "  Forget");
+  lv_label_set_text(forget_label, (std::string(LV_SYMBOL_TRASH "  ") + tr("Forget")).c_str());
   lv_obj_center(forget_label);
 
   lv_keyboard_set_map(kb, LV_KEYBOARD_MODE_SPECIAL, kb_map_spec, kb_ctrl_spec_map);
@@ -228,7 +229,7 @@ void WifiPanel::handle_callback(lv_event_t *e) {
 
     if (cur_network.length() > 0 && cur_network == selected_network) {
       auto ip = KUtils::interface_ip(KUtils::get_wifi_interface());
-      lv_label_set_text(wifi_label, fmt::format("Connected to network {}\nIP: {}",
+      lv_label_set_text(wifi_label, trf("Connected to network {}\nIP: {}",
 						selected_network,
 						ip).c_str());
       lv_obj_add_flag(password_input, LV_OBJ_FLAG_HIDDEN);
@@ -239,11 +240,11 @@ void WifiPanel::handle_callback(lv_event_t *e) {
       wpa_event.send_command(fmt::format("SELECT_NETWORK {}", nid));
       wpa_event.send_command("SAVE_CONFIG");
       lv_label_set_text(wifi_label,
-			fmt::format("Connecting to {} ...", selected_network).c_str());
+			trf("Connecting to {} ...", selected_network).c_str());
       lv_obj_add_flag(password_input, LV_OBJ_FLAG_HIDDEN);
       hide_keyboard();
     } else {
-      lv_label_set_text(wifi_label, fmt::format("Enter password for {}", selected_network).c_str());
+      lv_label_set_text(wifi_label, trf("Enter password for {}", selected_network).c_str());
       lv_obj_clear_flag(password_input, LV_OBJ_FLAG_HIDDEN);
       lv_event_send(password_input, LV_EVENT_FOCUSED, NULL);
     }
@@ -262,20 +263,20 @@ static const char *wpa_failure_reason(const std::string &event) {
     // wpa_supplicant emits this with reason=WRONG_KEY after enough failed
     // handshakes, and it is as close to "wrong password" as it gets.
     return event.find("WRONG_KEY") != std::string::npos
-      ? "Wrong password."
-      : "Could not authenticate.";
+      ? tr("Wrong password.")
+      : tr("Could not authenticate.");
   }
   if (event.find("CTRL-EVENT-AUTH-REJECT") != std::string::npos) {
-    return "The network rejected the authentication.";
+    return tr("The network rejected the authentication.");
   }
   if (event.find("CTRL-EVENT-ASSOC-REJECT") != std::string::npos) {
-    return "The network refused the connection.";
+    return tr("The network refused the connection.");
   }
   if (event.find("CTRL-EVENT-NETWORK-NOT-FOUND") != std::string::npos) {
-    return "Network not found.";
+    return tr("Network not found.");
   }
   if (event.find("reason=WRONG_KEY") != std::string::npos) {
-    return "Wrong password.";
+    return tr("Wrong password.");
   }
   return NULL;
 }
@@ -287,7 +288,7 @@ void WifiPanel::handle_wpa_event(const std::string &event) {
     lv_obj_add_flag(spinner, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(password_input, LV_OBJ_FLAG_HIDDEN);
     lv_label_set_text(wifi_label,
-		      fmt::format("Could not connect to {}.\n{}\nForget it to try a new password.",
+		      trf("Could not connect to {}.\n{}\nForget it to try a new password.",
 				  selected_network, failure).c_str());
     lv_obj_clear_flag(prompt_cont, LV_OBJ_FLAG_HIDDEN);
     if (list_networks.count(selected_network)) {
@@ -325,7 +326,7 @@ void WifiPanel::handle_wpa_event(const std::string &event) {
 	    spdlog::trace("adding symbol with ok");
 	    lv_table_set_cell_value(wifi_table, index, 1, LV_SYMBOL_OK "    " LV_SYMBOL_WIFI);
 	    auto ip = KUtils::interface_ip(KUtils::get_wifi_interface());
-	    lv_label_set_text(wifi_label, fmt::format("Connected to network {}\nIP: {}",
+	    lv_label_set_text(wifi_label, trf("Connected to network {}\nIP: {}",
 						      cur_network,
 						      ip).c_str());
 	    lv_obj_add_flag(password_input, LV_OBJ_FLAG_HIDDEN);
@@ -364,7 +365,7 @@ void WifiPanel::handle_wpa_event(const std::string &event) {
 	  spdlog::trace("adding symbol with ok");
 	  lv_table_set_cell_value(wifi_table, index, 1, LV_SYMBOL_OK "    " LV_SYMBOL_WIFI);
 	    auto ip = KUtils::interface_ip(KUtils::get_wifi_interface());
-	    lv_label_set_text(wifi_label, fmt::format("Connected to network {}\nIP: {}",
+	    lv_label_set_text(wifi_label, trf("Connected to network {}\nIP: {}",
 						      cur_network,
 						      ip).c_str());
 	    lv_obj_add_flag(password_input, LV_OBJ_FLAG_HIDDEN);
@@ -399,7 +400,7 @@ void WifiPanel::handle_kb_input(lv_event_t *e)
     lv_obj_clear_flag(kb, LV_OBJ_FLAG_HIDDEN);
   } else if (code == LV_EVENT_DEFOCUSED) {
     lv_keyboard_set_textarea(kb, NULL);
-    lv_label_set_text(wifi_label, "Please select your wifi network");
+    lv_label_set_text(wifi_label, tr("Please select your wifi network"));
     lv_obj_add_flag(kb, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(password_input, LV_OBJ_FLAG_HIDDEN);
   } else if (code == LV_EVENT_READY) {
@@ -411,7 +412,7 @@ void WifiPanel::handle_kb_input(lv_event_t *e)
     // add network, set password, save wpa
     connect(password);
     lv_textarea_set_text(password_input, "");
-    lv_label_set_text(wifi_label, fmt::format("Connecting to {} ...", selected_network).c_str());
+    lv_label_set_text(wifi_label, trf("Connecting to {} ...", selected_network).c_str());
     lv_obj_add_flag(password_input, LV_OBJ_FLAG_HIDDEN);
     hide_keyboard();
   } else if (code == LV_EVENT_CLICKED) {
@@ -447,7 +448,7 @@ void WifiPanel::forget_network() {
   lv_obj_add_flag(forget_btn, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_flag(password_input, LV_OBJ_FLAG_HIDDEN);
   lv_label_set_text(wifi_label,
-		    fmt::format("Forgot {}.\nSelect it again to enter a new password.",
+		    trf("Forgot {}.\nSelect it again to enter a new password.",
 				selected_network).c_str());
 }
 

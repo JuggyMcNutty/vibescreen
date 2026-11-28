@@ -1,4 +1,5 @@
 #include "tmc_tune_panel.h"
+#include "i18n.h"
 #include "widget_handle.h"
 #include "state.h"
 #include "spdlog/spdlog.h"
@@ -53,7 +54,7 @@ AutoTmcContainer::AutoTmcContainer(const std::list<std::string> &motors,
   lv_dropdown_clear_options(motors_dd);
 
   size_t index = 0;
-  lv_dropdown_add_option(motors_dd, "Not Configured", index++);
+  lv_dropdown_add_option(motors_dd, tr("Not Configured"), index++);
 
   for (auto &s : motors) {
     lv_dropdown_add_option(motors_dd, s.substr(s.find(' ') + 1).c_str(), index++);
@@ -125,7 +126,7 @@ AutoTmcContainer::AutoTmcContainer(const std::list<std::string> &motors,
     lv_obj_set_grid_dsc_array(cont, grid_main_col_dsc, grid_main_row_dsc);
     
     lv_obj_t *label = lv_label_create(cont);
-    lv_label_set_text(label, "Sensorless Threshold");
+    lv_label_set_text(label, tr("Sensorless Threshold"));
     lv_obj_set_grid_cell(label, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_CENTER, 3, 1); 
     lv_obj_set_grid_cell(spinbox_cont, LV_GRID_ALIGN_START, 1, 1, LV_GRID_ALIGN_CENTER, 3, 1);
   }
@@ -137,12 +138,12 @@ AutoTmcContainer::AutoTmcContainer(const std::list<std::string> &motors,
   lv_obj_set_grid_cell(label, LV_GRID_ALIGN_START, 0, 2, LV_GRID_ALIGN_CENTER, 0, 1);
 
   label = lv_label_create(cont);
-  lv_label_set_text(label, "Motor");
+  lv_label_set_text(label, tr("Motor"));
   lv_obj_set_grid_cell(label, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_CENTER, 1, 1);
   lv_obj_set_grid_cell(motors_dd, LV_GRID_ALIGN_START, 1, 1, LV_GRID_ALIGN_CENTER, 1, 1);
 
   label = lv_label_create(cont);
-  lv_label_set_text(label, "Tuning Goal");
+  lv_label_set_text(label, tr("Tuning Goal"));
   lv_obj_set_grid_cell(label, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_CENTER, 2, 1);
   lv_obj_set_grid_cell(tuning_goal_dd, LV_GRID_ALIGN_START, 1, 1, LV_GRID_ALIGN_CENTER, 2, 1);
 
@@ -188,10 +189,10 @@ TmcTunePanel::TmcTunePanel(KWebSocketClient &c)
   // restarts Klipper, which ends any print, even one that is only paused. With
   // a prompt that cannot be turned off the click goes to the prompt, so the
   // event callback here is never registered and does nothing.
-  , save_btn(btns_cont, &sd_img, "Save/Restart", [](lv_event_t *) {}, this,
-	     "Save these TMC settings to printer.cfg?\nKlipper restarts, which stops any print.",
+  , save_btn(btns_cont, &sd_img, tr("Save/Restart"), [](lv_event_t *) {}, this,
+	     tr("Save these TMC settings to printer.cfg?\nKlipper restarts, which stops any print."),
 	     [this]() { this->save_config(); }, false)
-  , back_btn(btns_cont, &back, "Back", [](lv_event_t *e) {
+  , back_btn(btns_cont, &back, tr("Back"), [](lv_event_t *e) {
     TmcTunePanel *panel = (TmcTunePanel*)e->user_data;
     if (lv_event_get_code(e) == LV_EVENT_CLICKED) {
       panel->background();
@@ -273,7 +274,7 @@ void TmcTunePanel::init(json &j, fs::path &kp) {
     save_btn.disable();
     spdlog::warn("tmc autotune cannot save, printer is missing {}", fmt::join(missing, ", "));
     lv_label_set_text(status_label,
-		      fmt::format("Saving needs {}", fmt::join(missing, " and ")).c_str());
+		      trf("Saving needs {}", fmt::join(missing, tr(" and "))).c_str());
     lv_obj_clear_flag(status_label, LV_OBJ_FLAG_HIDDEN);
   }
 

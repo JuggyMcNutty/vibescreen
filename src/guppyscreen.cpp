@@ -266,8 +266,8 @@ void GuppyScreen::show_error(const std::string &message) {
     return;
   }
 
-  static const char *btns[] = {"Close", ""};
-  error_box = lv_msgbox_create(NULL, "Printer rejected the command",
+  static const char *btns[] = {tr("Close"), ""};
+  error_box = lv_msgbox_create(NULL, tr("Printer rejected the command"),
 			       message.c_str(), btns, false);
 
   lv_obj_t *text = lv_msgbox_get_text(error_box);
@@ -304,7 +304,7 @@ std::mutex &GuppyScreen::get_lock() {
 }
 
 void GuppyScreen::connect_ws(const std::string &url) {
-  init_panel.set_message(LV_SYMBOL_WARNING " Waiting for printer to initialize...");
+  init_panel.set_message((std::string(LV_SYMBOL_WARNING " ") + tr("Waiting for printer to initialize...")).c_str());
 
   // Installed before connect so it is never read while being written.
   ws.set_error_handler([](const std::string &message) {

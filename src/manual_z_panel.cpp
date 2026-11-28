@@ -1,4 +1,5 @@
 #include "manual_z_panel.h"
+#include "i18n.h"
 #include "state.h"
 #include "utils.h"
 #include "config.h"
@@ -22,29 +23,29 @@ ManualZPanel::ManualZPanel(KWebSocketClient &websocket_client, std::mutex &lock)
   , position_label(lv_label_create(info_cont))
   , offset_label(lv_label_create(info_cont))
   , next_print_label(lv_label_create(info_cont))
-  , home_xy_btn(panel_cont, &home, "1. Home XY", &ManualZPanel::_handle_callback, this)
+  , home_xy_btn(panel_cont, &home, tr("1. Home XY"), &ManualZPanel::_handle_callback, this)
   // Always prompted. Declaring Z is the step that takes away the only thing
   // that would have stopped the bed at the nozzle. One line, because the
   // prompt box is a fixed size and a second line runs under its buttons on a
   // small screen; the warning is in the step text instead. See audit M11.
-  , start_btn(panel_cont, &resume, "2. Start", &ManualZPanel::_handle_callback, this,
-	      "Take the bed to be at the bottom?",
+  , start_btn(panel_cont, &resume, tr("2. Start"), &ManualZPanel::_handle_callback, this,
+	      tr("Take the bed to be at the bottom?"),
 	      [this]() { this->start(); }, false)
   , zup_btn(panel_cont, &z_farther, "Z+", &ManualZPanel::_handle_callback, this)
   , zdown_btn(panel_cont, &z_closer, "Z-", &ManualZPanel::_handle_callback, this)
-  , zero_btn(panel_cont, &home_z, "4. Set Z=0", &ManualZPanel::_handle_callback, this,
-	     "Make this nozzle height Z=0?",
+  , zero_btn(panel_cont, &home_z, tr("4. Set Z=0"), &ManualZPanel::_handle_callback, this,
+	     tr("Make this nozzle height Z=0?"),
 	     [this]() { this->set_zero(); }, false)
-  , prepare_btn(panel_cont, &print, "5. Skip Homing", &ManualZPanel::_handle_callback, this)
-  , emergency_btn(panel_cont, &emergency, "Stop", &ManualZPanel::_handle_callback, this,
-		  "Do you want to emergency stop?",
+  , prepare_btn(panel_cont, &print, tr("5. Skip Homing"), &ManualZPanel::_handle_callback, this)
+  , emergency_btn(panel_cont, &emergency, tr("Stop"), &ManualZPanel::_handle_callback, this,
+		  tr("Do you want to emergency stop?"),
 		  [&websocket_client]() {
 		    spdlog::debug("emergency stop pressed");
 		    websocket_client.send_jsonrpc("printer.emergency_stop");
 		  })
-  , back_btn(panel_cont, &back, "Back", &ManualZPanel::_handle_callback, this)
+  , back_btn(panel_cont, &back, tr("Back"), &ManualZPanel::_handle_callback, this)
   // Coarse steps for the long climb from the bottom, fine ones for the paper.
-  , step_selector(panel_cont, "3. Raise the bed (mm)",
+  , step_selector(panel_cont, tr("3. Raise the bed (mm)"),
 		  {"10", "1", "0.1", "0.05", "0.01", ""}, 1, 58, 15,
 		  &ManualZPanel::_handle_selector, this)
   , zeroed(false)
@@ -213,8 +214,8 @@ void ManualZPanel::jog(double distance) {
   // in relative positioning for whatever runs next.
   double target = pos.template get<double>() + distance;
   if (target < min.template get<double>() || target > max.template get<double>()) {
-    jog_refusal = fmt::format("Not sent: Z would be {:g}, outside {:g} to {:g}.",
-			      target, min.template get<double>(), max.template get<double>());
+    jog_refusal = trf("Not sent: Z would be {:g}, outside {:g} to {:g}.",
+		      target, min.template get<double>(), max.template get<double>());
     spdlog::debug("manual z: {}", jog_refusal);
     refresh();
     return;
@@ -261,40 +262,40 @@ void ManualZPanel::refresh() {
 
   auto &z = s->get_data("/printer_state/toolhead/position/2"_json_pointer);
   lv_label_set_text(position_label, z_homed && z.is_number()
-		    ? fmt::format("Z {:.3f} mm", z.template get<double>()).c_str()
-		    : "Z not homed");
+		    ? trf("Z {:.3f} mm", z.template get<double>()).c_str()
+		    : tr("Z not homed"));
 
   // The Fine Tune offset still applies on top of the zero set here, so it is
   // worth seeing before a print.
   auto &o = s->get_data("/printer_state/gcode_move/homing_origin/2"_json_pointer);
   lv_label_set_text(offset_label, o.is_number()
-		    ? fmt::format("Z offset {}", KUtils::short_measure(o.template get<double>(), "mm")).c_str()
+		    ? trf("Z offset {}", KUtils::short_measure(o.template get<double>(), "mm")).c_str()
 		    : "");
 
   lv_label_set_text(next_print_label, !can_prepare
-		    ? "No PRINT_PREPARED macro, so the next print homes Z itself."
-		    : prepared ? "Next print skips Z homing and the bed mesh probe."
-		    : "Next print homes Z on its probe.");
+		    ? tr("No PRINT_PREPARED macro, so the next print homes Z itself.")
+		    : prepared ? tr("Next print skips Z homing and the bed mesh probe.")
+		    : tr("Next print homes Z on its probe."));
 
   std::string steps;
   if (printing) {
-    steps = "Not while a print is running.";
+    steps = tr("Not while a print is running.");
   } else if (!can_declare) {
-    steps = "Needs [force_move] with enable_force_move: True in printer.cfg.";
+    steps = tr("Needs [force_move] with enable_force_move: True in printer.cfg.");
   } else if (!jog_refusal.empty()) {
     steps = jog_refusal;
   } else if (!xy_homed) {
-    steps = "For when the Z probe has failed. Home X and Y first. Z is left alone.";
+    steps = tr("For when the Z probe has failed. Home X and Y first. Z is left alone.");
   } else if (!z_homed) {
-    steps = "Start puts the nozzle over the middle of the bed and takes the bed "
-            "to be at the bottom, so it can only be raised.";
+    steps = tr("Start puts the nozzle over the middle of the bed and takes the bed "
+            "to be at the bottom, so it can only be raised.");
   } else if (!zeroed) {
-    steps = "Raise the bed with Z- until paper under the nozzle drags. "
-            "Nothing stops it there: go slowly. Then Set Z=0.";
+    steps = tr("Raise the bed with Z- until paper under the nozzle drags. "
+            "Nothing stops it there: go slowly. Then Set Z=0.");
   } else if (can_prepare && !prepared) {
-    steps = "Z=0 is set. Skip Homing makes the next print keep it.";
+    steps = tr("Z=0 is set. Skip Homing makes the next print keep it.");
   } else {
-    steps = "Z=0 is set. Fine Tune's Z offset still adjusts the first layer.";
+    steps = tr("Z=0 is set. Fine Tune's Z offset still adjusts the first layer.");
   }
   lv_label_set_text(steps_label, steps.c_str());
 }

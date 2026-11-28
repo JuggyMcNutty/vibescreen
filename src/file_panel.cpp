@@ -1,4 +1,5 @@
 #include "file_panel.h"
+#include "i18n.h"
 #include "widget_handle.h"
 #include "config.h"
 #include "state.h"
@@ -56,7 +57,7 @@ static std::string format_modified(std::time_t timestamp) {
 
 void FilePanel::refresh_view(json &j, const std::string &gcode_path, bool reload) {
   auto v = j["/result/modified"_json_pointer];
-  const std::string modified = v.is_null() ? "(unknown)" : format_modified(v.template get<std::time_t>());
+  const std::string modified = v.is_null() ? tr("(unknown)") : format_modified(v.template get<std::time_t>());
 
   v = j["/result/estimated_time"_json_pointer];
   int eta =  v.is_null() ? -1 : v.template get<int>();
@@ -66,9 +67,9 @@ void FilePanel::refresh_view(json &j, const std::string &gcode_path, bool reload
   auto filename = fs::path(gcode_path).filename();
   lv_label_set_text(fname_label, filename.string().c_str());
 
-  std::string detail = fmt::format("Filament Weight: {} g\nPrint Time: {}\nSize: {} MB\nModified: {}",
-				   fweight > 0 ? std::to_string(fweight) : "(unknown)",
-				   eta > 0 ? KUtils::eta_string(eta) : "(unknown)",
+  std::string detail = trf("Filament Weight: {} g\nPrint Time: {}\nSize: {} MB\nModified: {}",
+				   fweight > 0 ? std::to_string(fweight) : tr("(unknown)"),
+				   eta > 0 ? KUtils::eta_string(eta) : tr("(unknown)"),
 				   KUtils::bytes_to_mb(j["result"]["size"].template get<size_t>()),
 				   modified);
   // Written whether or not there is a preview. It used to be set only beside
@@ -101,7 +102,7 @@ void FilePanel::show_without_metadata(const std::string &gcode_path,
 				      const std::string &why) {
   lv_label_set_text(fname_label, fs::path(gcode_path).filename().string().c_str());
   lv_label_set_text(detail_label,
-		    fmt::format("{}\nModified: {}", why, format_modified(modified)).c_str());
+		    trf("{}\nModified: {}", why, format_modified(modified)).c_str());
   clear_thumbnail();
 }
 

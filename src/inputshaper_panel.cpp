@@ -1,4 +1,5 @@
 #include "inputshaper_panel.h"
+#include "i18n.h"
 #include "state.h"
 #include "utils.h"
 #include "config.h"
@@ -82,7 +83,7 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
   , plot(lv_img_create(plot_cont))
   , table(lv_label_create(cont))
   , spinner(lv_spinner_create(cont, 1000, 60))
-  , view_sel(cont, "", {"Graph", "Numbers"}, 0, 100, 11,
+  , view_sel(cont, "", {tr("Graph"), tr("Numbers")}, 0, 100, 11,
 	     &InputShaperPanel::_handle_selector, this)
   , freq_cont(lv_obj_create(cont))
   , freq_slider(lv_slider_create(freq_cont))
@@ -93,24 +94,24 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
 	       1, 100, 18, &InputShaperPanel::_handle_selector, this)
   // Keeps its caption, unlike the other three, because a row of bare numbers
   // says nothing about what they are.
-  , smoothing_sel(cont, "Max smoothing", {"Auto", "0.10", "0.15", "0.20", "0.25"},
+  , smoothing_sel(cont, tr("Max smoothing"), {tr("Auto"), "0.10", "0.15", "0.20", "0.25"},
 		  0, 100, 11, &InputShaperPanel::_handle_selector, this)
   , button_cont(lv_obj_create(cont))
-  , calibrate_btn(button_cont, &resume, "Calibrate", &InputShaperPanel::_handle_callback, this)
-  , apply_btn(button_cont, &refresh_img, "Apply", &InputShaperPanel::_handle_callback, this)
+  , calibrate_btn(button_cont, &resume, tr("Calibrate"), &InputShaperPanel::_handle_callback, this)
+  , apply_btn(button_cont, &refresh_img, tr("Apply"), &InputShaperPanel::_handle_callback, this)
   // Always prompted, never governed by the emergency stop setting. SAVE_CONFIG
   // restarts Klipper, which on a touch panel is one stray tap away from ending
   // a print that was merely paused.
-  , save_btn(button_cont, &sd_img, "Save", &InputShaperPanel::_handle_callback, this,
-	     "Save these shapers to printer.cfg?\nKlipper restarts, which stops any print.",
+  , save_btn(button_cont, &sd_img, tr("Save"), &InputShaperPanel::_handle_callback, this,
+	     tr("Save these shapers to printer.cfg?\nKlipper restarts, which stops any print."),
 	     [this]() { this->save_to_config(); }, false)
-  , emergency_btn(button_cont, &emergency, "Stop", &InputShaperPanel::_handle_callback, this,
-		  "Do you want to emergency stop?",
+  , emergency_btn(button_cont, &emergency, tr("Stop"), &InputShaperPanel::_handle_callback, this,
+		  tr("Do you want to emergency stop?"),
 		  [&c]() {
 		    spdlog::debug("emergency stop pressed");
 		    c.send_jsonrpc("printer.emergency_stop");
 		  })
-  , back_btn(button_cont, &back, "Back", &InputShaperPanel::_handle_callback, this)
+  , back_btn(button_cont, &back, tr("Back"), &InputShaperPanel::_handle_callback, this)
   , axes({Axis{"X", X_DATA, X_PNG, false, RunState::idle, 0, true, 0.0, "", "", json()},
 	  Axis{"Y", Y_DATA, Y_PNG, false, RunState::idle, 0, true, 0.0, "", "", json()}})
   , shown(0)
@@ -317,12 +318,18 @@ void InputShaperPanel::show_axis(size_t idx) {
   // The placeholder names what Calibrate will run, which is the axis row's
   // target and not the axis on screen. The two differ under "X + Y", where
   // naming the shown axis alone read as though the other would be skipped.
-  std::string target = wants(0) && wants(1)
-    ? "both axes"
-    : fmt::format("the {} axis", wants(0) ? axes[0].name : axes[1].name);
+  std::string placeholder = !(wants(0) && wants(1))
+    ? trf("Calibrate to measure the {} axis.", wants(0) ? axes[0].name : axes[1].name)
+    : tr("Calibrate to measure both axes.");
 
+  // The table's columns line up only in a monospace font, and the one we have
+  // is Latin only, so the placeholder sentence, which is translated, goes in
+  // the theme's font instead.
+  lv_obj_set_style_text_font(table, axis.result.is_null()
+			     ? lv_obj_get_style_text_font(cont, LV_PART_MAIN)
+			     : &dejavusans_mono_14, LV_STATE_DEFAULT);
   lv_label_set_text(table, axis.result.is_null()
-		    ? fmt::format("Calibrate to measure {}.", target).c_str()
+		    ? placeholder.c_str()
 		    : render_table(axis.result).c_str());
 
   if (axis.plot_path.empty()) {
@@ -386,23 +393,23 @@ void InputShaperPanel::update_view() {
 std::string InputShaperPanel::render_headline(const Axis &axis) const {
   if (axis.result.is_null()) {
     return axis.freq > 0.0 && !axis.shaper.empty()
-      ? fmt::format("{} axis is set to {} at {:.1f} Hz", axis.name, axis.shaper, axis.freq)
-      : fmt::format("{} axis has not been calibrated", axis.name);
+      ? trf("{} axis is set to {} at {:.1f} Hz", axis.name, axis.shaper, axis.freq)
+      : trf("{} axis has not been calibrated", axis.name);
   }
 
   auto best = axis.result.find("best");
   auto entries = axis.result.find("shapers");
   if (best == axis.result.end() || entries == axis.result.end()) {
-    return fmt::format("{} axis", axis.name);
+    return trf("{} axis", axis.name);
   }
 
   auto name = best->template get<std::string>();
   auto entry = entries->find(name);
   if (entry == entries->end()) {
-    return fmt::format("{} axis: best is {}", axis.name, name);
+    return trf("{} axis: best is {}", axis.name, name);
   }
 
-  return fmt::format("{}: best is {} at {:.1f} Hz, {:.1f}% vibration, {:.0f} max accel",
+  return trf("{}: best is {} at {:.1f} Hz, {:.1f}% vibration, {:.0f} max accel",
 		     axis.name, name,
 		     (*entry)["freq"].template get<double>(),
 		     (*entry)["vib"].template get<double>(),
@@ -531,10 +538,10 @@ void InputShaperPanel::update_available() {
     spdlog::warn("input shaper unavailable, printer config is missing {}. "
 		 "GuppyScreen's guppy_cmd.cfg and k1_mods supply all but "
 		 "resonance_tester", fmt::join(missing, ", "));
-    set_status(fmt::format("Config is missing {}", fmt::join(missing, ", ")));
+    set_status(trf("Config is missing {}", fmt::join(missing, ", ")));
   } else if (!types_known) {
-    set_status("Printer is set to a shaper this panel does not know. "
-	       "Calibrate to replace it.");
+    set_status(tr("Printer is set to a shaper this panel does not know. "
+		  "Calibrate to replace it."));
   } else {
     set_status("");
   }
@@ -561,7 +568,7 @@ void InputShaperPanel::start_next_axis() {
 			next->name, idx == 0 ? "x" : "y");
   ws.gcode_script(script);
 
-  set_status(fmt::format("Testing {} resonances. This takes a few minutes.", next->name));
+  set_status(trf("Testing {} resonances. This takes a few minutes.", next->name));
   start_run(idx);
 
   // Follow the axis being tested, so the spinner and the progress belong to
@@ -623,8 +630,8 @@ void InputShaperPanel::check_timeouts() {
   });
 
   if (stalled) {
-    abandon_runs("The printer stopped reporting on the resonance test. "
-		 "Check the Klipper log.");
+    abandon_runs(tr("The printer stopped reporting on the resonance test. "
+		    "Check the Klipper log."));
   }
 }
 
@@ -652,7 +659,7 @@ void InputShaperPanel::request_analysis(Axis &axis) {
 
   axis.run = RunState::analysing;
   axis.since = lv_tick_get();
-  set_status(fmt::format("Analysing {} resonance data.", axis.name));
+  set_status(trf("Analysing {} resonance data.", axis.name));
   ws.gcode_script(fmt::format("RUN_SHELL_COMMAND CMD=guppy_input_shaper PARAMS={:?}", arg));
 }
 
@@ -710,15 +717,15 @@ void InputShaperPanel::handle_macro_response(json &j) {
   }
 
   if (resp.rfind("// Command {guppy_input_shaper} timed out", 0) == 0) {
-    abandon_runs("Analysing the resonance data timed out. The K1 is short on "
-		 "memory, so this can be the plot rather than the maths.", true);
+    abandon_runs(tr("Analysing the resonance data timed out. The K1 is short on "
+		    "memory, so this can be the plot rather than the maths."), true);
     return;
   }
 
   if (resp.rfind("// Command {guppy_input_shaper} finished", 0) == 0) {
     if (!analysis_produced_result) {
-      abandon_runs("Analysing the resonance data produced no result. "
-		   "Check the Klipper log.", true);
+      abandon_runs(tr("Analysing the resonance data produced no result. "
+		      "Check the Klipper log."), true);
     }
     return;
   }
@@ -779,7 +786,7 @@ void InputShaperPanel::save_to_config() {
 
 void InputShaperPanel::handle_klippy_gone() {
   std::lock_guard<std::mutex> lock(lv_lock);
-  abandon_runs("Klipper disconnected while the resonance test was running.");
+  abandon_runs(tr("Klipper disconnected while the resonance test was running."));
 }
 
 void InputShaperPanel::handle_selector(lv_event_t *e) {
@@ -852,7 +859,7 @@ void InputShaperPanel::handle_callback(lv_event_t *event) {
       fmt::format("SET_INPUT_SHAPER SHAPER_FREQ_X={:.1f} SHAPER_TYPE_X={} "
 		  "SHAPER_FREQ_Y={:.1f} SHAPER_TYPE_Y={}",
 		  axes[0].freq, axes[0].shaper, axes[1].freq, axes[1].shaper));
-    set_status(fmt::format("Applied X {} at {:.1f} Hz, Y {} at {:.1f} Hz. "
+    set_status(trf("Applied X {} at {:.1f} Hz, Y {} at {:.1f} Hz. "
 			   "Not saved, so a restart undoes it.",
 			   axes[0].shaper, axes[0].freq,
 			   axes[1].shaper, axes[1].freq));

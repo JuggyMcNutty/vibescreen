@@ -1,4 +1,5 @@
 #include "print_panel.h"
+#include "i18n.h"
 #include "file_panel.h"
 #include "state.h"
 #include "utils.h"
@@ -34,9 +35,9 @@ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatu
   , az_sort_btn(lv_btn_create(file_table_btns))
   , file_table(lv_table_create(left_cont))
   , file_view(lv_obj_create(files_cont))
-  , status_btn(file_view, &info_img, "Status", &PrintPanel::_handle_status_btn, this)
-  , print_btn(file_view, &print, "Print", &PrintPanel::_handle_print_callback, this)
-  , back_btn(file_view, &back, "Back", &PrintPanel::_handle_back_btn, this)
+  , status_btn(file_view, &info_img, tr("Status"), &PrintPanel::_handle_status_btn, this)
+  , print_btn(file_view, &print, tr("Print"), &PrintPanel::_handle_print_callback, this)
+  , back_btn(file_view, &back, tr("Back"), &PrintPanel::_handle_back_btn, this)
   , root("", "", 0)
   , cur_dir(&root)
   , cur_file(NULL)
@@ -65,11 +66,11 @@ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatu
   lv_obj_t * label = NULL;
   
   label = lv_label_create(refresh_btn);
-  lv_label_set_text(label, LV_SYMBOL_REFRESH " Reload");
+  lv_label_set_text(label, (std::string(LV_SYMBOL_REFRESH " ") + tr("Reload")).c_str());
   lv_obj_center(label);
 
   label = lv_label_create(modified_sort_btn);
-  lv_label_set_text(label, LV_SYMBOL_LIST " Modified");
+  lv_label_set_text(label, (std::string(LV_SYMBOL_LIST " ") + tr("Modified")).c_str());
   lv_obj_center(label);
 
   label = lv_label_create(az_sort_btn);
@@ -131,19 +132,19 @@ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatu
   lv_obj_align(queue_btn, LV_ALIGN_BOTTOM_LEFT, 0, 0);
   
   label = lv_label_create(job_btn);
-  lv_label_set_text(label, "View Job");
+  lv_label_set_text(label, tr("View Job"));
   lv_obj_center(label);
 
   label = lv_label_create(cancel_btn);
-  lv_label_set_text(label, "Cancel");
+  lv_label_set_text(label, tr("Cancel"));
   lv_obj_center(label);
 
   label = lv_label_create(queue_btn);
-  lv_label_set_text(label, "Queue Job");
+  lv_label_set_text(label, tr("Queue Job"));
   lv_obj_center(label);
 
   label = lv_label_create(msgbox);
-  lv_label_set_text(label, "Printing in progress...");
+  lv_label_set_text(label, tr("Printing in progress..."));
   lv_obj_align(label, LV_ALIGN_TOP_MID, 0, 0);
 
   ws.register_notify_update(this);
@@ -458,8 +459,8 @@ void PrintPanel::show_dir(Tree *dir, ListChange why) {
 
 // Shown in place of a file's details while Moonraker scans it, and after a scan
 // that could not be run.
-static const char *SCANNING = "Scanning this file...\nPrint waits for the scan.";
-static const char *NO_DETAILS = "No details for this file.";
+static const char *SCANNING = N_("Scanning this file...\nPrint waits for the scan.");
+static const char *NO_DETAILS = N_("No details for this file.");
 
 void PrintPanel::show_file_detail(Tree *f) {
   if (f->is_leaf()) {
@@ -468,7 +469,7 @@ void PrintPanel::show_file_detail(Tree *f) {
     } else if (scans.count(f->full_path) > 0) {
       // Picked again while its scan runs. Say so now, rather than leave the
       // last file on screen until the metadata request misses.
-      file_panel.show_without_metadata(f->full_path, f->date_modified, SCANNING);
+      file_panel.show_without_metadata(f->full_path, f->date_modified, tr(SCANNING));
     }
     // Asked when there is nothing to show, and also when this file's scan was
     // asked on a connection that has gone, even with metadata in hand. Only an
@@ -556,14 +557,14 @@ void PrintPanel::handle_metadata(const std::string &path, const std::string &met
   }
   const auto u = unscannable.find(path);
   if (u != unscannable.end() && u->second == now) {
-    file_panel.show_without_metadata(path, cur_file->date_modified, NO_DETAILS);
+    file_panel.show_without_metadata(path, cur_file->date_modified, tr(NO_DETAILS));
     update_print_btn();
     return;
   }
 
   // Leaving the view alone here left it describing the previous file, preview
   // and all, while this one was selected.
-  file_panel.show_without_metadata(path, cur_file->date_modified, SCANNING);
+  file_panel.show_without_metadata(path, cur_file->date_modified, tr(SCANNING));
 
   // Moonraker answers server.files.metadata only from what it has already
   // scanned, and a file on a USB stick behind gcodes/usb can be listed without

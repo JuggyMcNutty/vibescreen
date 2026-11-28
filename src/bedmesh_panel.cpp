@@ -1,4 +1,5 @@
 #include "bedmesh_panel.h"
+#include "i18n.h"
 #include "state.h"
 #include "utils.h"
 #include "spdlog/spdlog.h"
@@ -54,18 +55,18 @@ BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
   , mesh_view(mesh_cont, mesh_canvas_width(), mesh_canvas_height())
   , stats_label(lv_label_create(mesh_cont))
   , selector_cont(lv_obj_create(mesh_cont))
-  , view_selector(selector_cont, "View", {"3D", "Flat"}, 0, 48, 8,
+  , view_selector(selector_cont, tr("View"), {tr("3D"), tr("Flat")}, 0, 48, 8,
 		  &BedMeshPanel::_handle_selector, this)
-  , matrix_selector(selector_cont, "Matrix", {"Probed", "Interp"}, 1, 48, 8,
+  , matrix_selector(selector_cont, tr("Matrix"), {tr("Probed"), tr("Interp")}, 1, 48, 8,
 		    &BedMeshPanel::_handle_selector, this)
   , profile_cont(lv_obj_create(top_cont))
   , profile_table(lv_table_create(profile_cont))
   , profile_info(lv_table_create(profile_cont))
   , controls_cont(lv_obj_create(cont))
-  , save_btn(controls_cont, &sd_img, "Save Profile", &BedMeshPanel::_handle_callback, this)
-  , clear_btn(controls_cont, &delete_img, "Clear Profile", &BedMeshPanel::_handle_callback, this)
-  , calibrate_btn(controls_cont, &bedmesh_img, "Calibrate", &BedMeshPanel::_handle_callback, this)
-  , back_btn(controls_cont, &back, "Back", &BedMeshPanel::_handle_callback, this)
+  , save_btn(controls_cont, &sd_img, tr("Save Profile"), &BedMeshPanel::_handle_callback, this)
+  , clear_btn(controls_cont, &delete_img, tr("Clear Profile"), &BedMeshPanel::_handle_callback, this)
+  , calibrate_btn(controls_cont, &bedmesh_img, tr("Calibrate"), &BedMeshPanel::_handle_callback, this)
+  , back_btn(controls_cont, &back, tr("Back"), &BedMeshPanel::_handle_callback, this)
   , msgbox(lv_obj_create(prompt))
   , input(lv_textarea_create(msgbox))
   , kb(lv_keyboard_create(prompt))
@@ -174,16 +175,16 @@ BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
 
   label = lv_label_create(msgbox);
   lv_obj_set_width(label, LV_PCT(100));
-  lv_label_set_text(label, "Saving the profile will restart the printer.");
+  lv_label_set_text(label, tr("Saving the profile will restart the printer."));
 
   lv_obj_t *prompt_save_btn = lv_btn_create(msgbox);
   lv_obj_t *prompt_cancel_btn = lv_btn_create(msgbox);
 
   label = lv_label_create(prompt_save_btn);
-  lv_label_set_text(label, "Save");
+  lv_label_set_text(label, tr("Save"));
 
   label = lv_label_create(prompt_cancel_btn);
-  lv_label_set_text(label, "Cancel");
+  lv_label_set_text(label, tr("Cancel"));
   lv_obj_center(label);
 
   lv_obj_add_event_cb(prompt_save_btn, &BedMeshPanel::_handle_prompt_save, LV_EVENT_CLICKED, this);
@@ -282,7 +283,7 @@ void BedMeshPanel::refresh_views(json &bm) {
         fmt::format("/printer_state/bed_mesh/profiles/{}/mesh_params/algo", active_profile)));
     mesh_summary = active_profile;
     if (!probed.empty() && !probed[0].empty()) {
-      mesh_summary += fmt::format("   {}x{} probed", probed[0].size(), probed.size());
+      mesh_summary += trf("   {}x{} probed", probed[0].size(), probed.size());
     }
     if (!algo.is_null()) {
       mesh_summary += fmt::format("   {}", algo.template get<std::string>());
@@ -296,7 +297,7 @@ void BedMeshPanel::refresh_views(json &bm) {
     interpolated.clear();
     mesh_summary.clear();
     mesh_view.clear();
-    lv_label_set_text(stats_label, "No mesh loaded");
+    lv_label_set_text(stats_label, tr("No mesh loaded"));
     save_btn.disable();
   }
 
@@ -345,12 +346,12 @@ void BedMeshPanel::show_selected_matrix() {
 
   if (!mesh_view.has_mesh()) {
     lv_label_set_text(stats_label, mesh_summary.empty()
-		      ? "No mesh loaded" : mesh_summary.c_str());
+		      ? tr("No mesh loaded") : mesh_summary.c_str());
     return;
   }
 
   lv_label_set_text(stats_label,
-		    fmt::format("{}\nRange {:.3f}   Min {:+.3f}   Max {:+.3f}",
+		    trf("{}\nRange {:.3f}   Min {:+.3f}   Max {:+.3f}",
 				mesh_summary, mesh_view.max_z() - mesh_view.min_z(),
 				mesh_view.min_z(), mesh_view.max_z()).c_str());
 }
@@ -364,14 +365,14 @@ void BedMeshPanel::refresh_profile_info(std::string profile) {
     uint32_t rowidx = 0;
     auto &v = mesh_params["/algo"_json_pointer];
     if (!v.is_null()) {
-      lv_table_set_cell_value(profile_info, rowidx, 0, "Algorithm");
+      lv_table_set_cell_value(profile_info, rowidx, 0, tr("Algorithm"));
       lv_table_set_cell_value(profile_info, rowidx, 1, v.template get<std::string>().c_str());
       rowidx++;
     }
 
     v = mesh_params["/tension"_json_pointer];
     if (!v.is_null()) {
-      lv_table_set_cell_value(profile_info, rowidx, 0, "Tension");
+      lv_table_set_cell_value(profile_info, rowidx, 0, tr("Tension"));
       lv_table_set_cell_value(profile_info, rowidx, 1, fmt::format("{}", v.template get<double>()).c_str());
       rowidx++;
     }

@@ -1,4 +1,5 @@
 #include "finetune_panel.h"
+#include "i18n.h"
 #include "state.h"
 #include "utils.h"
 #include "spdlog/spdlog.h"
@@ -55,22 +56,22 @@ FineTunePanel::FineTunePanel(KWebSocketClient &websocket_client, std::mutex &l)
   , ws(websocket_client)
   , panel_cont(lv_obj_create(lv_scr_act()))
   , values_cont(lv_obj_create(panel_cont))
-  , zreset_btn(panel_cont, &refresh_img, "Reset Z", &FineTunePanel::_handle_zoffset, this)
+  , zreset_btn(panel_cont, &refresh_img, tr("Reset Z"), &FineTunePanel::_handle_zoffset, this)
   , zup_btn(panel_cont, &z_farther, "Z+", &FineTunePanel::_handle_zoffset, this)
   , zdown_btn(panel_cont, &z_closer, "Z-", &FineTunePanel::_handle_zoffset, this)
-  , pareset_btn(panel_cont, &refresh_img, "Reset PA", &FineTunePanel::_handle_pa, this)
-  , paup_btn(panel_cont, &pa_plus_img, "PA+", &FineTunePanel::_handle_pa, this)
-  , padown_btn(panel_cont, &pa_minus_img, "PA-", &FineTunePanel::_handle_pa, this)
-  , speed_reset_btn(panel_cont, &refresh_img, "Speed Reset", &FineTunePanel::_handle_speed, this)    
-  , speed_up_btn(panel_cont, &speed_up_img, "Speed+", &FineTunePanel::_handle_speed, this)
-  , speed_down_btn(panel_cont, &speed_down_img, "Speed-", &FineTunePanel::_handle_speed, this)
-  , flow_reset_btn(panel_cont, &refresh_img, "Flow Reset", &FineTunePanel::_handle_flow, this)
-  , flow_up_btn(panel_cont, &flow_up_img, "Flow+", &FineTunePanel::_handle_flow, this)
-  , flow_down_btn(panel_cont, &flow_down_img, "Flow-", &FineTunePanel::_handle_flow, this)
-  , back_btn(panel_cont, &back, "Back", &FineTunePanel::_handle_callback, this)
-  , zoffset_selector(panel_cont, "Z (mm) - PA (mm/s)",
+  , pareset_btn(panel_cont, &refresh_img, tr("Reset PA"), &FineTunePanel::_handle_pa, this)
+  , paup_btn(panel_cont, &pa_plus_img, tr("PA+"), &FineTunePanel::_handle_pa, this)
+  , padown_btn(panel_cont, &pa_minus_img, tr("PA-"), &FineTunePanel::_handle_pa, this)
+  , speed_reset_btn(panel_cont, &refresh_img, tr("Speed Reset"), &FineTunePanel::_handle_speed, this)    
+  , speed_up_btn(panel_cont, &speed_up_img, tr("Speed+"), &FineTunePanel::_handle_speed, this)
+  , speed_down_btn(panel_cont, &speed_down_img, tr("Speed-"), &FineTunePanel::_handle_speed, this)
+  , flow_reset_btn(panel_cont, &refresh_img, tr("Flow Reset"), &FineTunePanel::_handle_flow, this)
+  , flow_up_btn(panel_cont, &flow_up_img, tr("Flow+"), &FineTunePanel::_handle_flow, this)
+  , flow_down_btn(panel_cont, &flow_down_img, tr("Flow-"), &FineTunePanel::_handle_flow, this)
+  , back_btn(panel_cont, &back, tr("Back"), &FineTunePanel::_handle_callback, this)
+  , zoffset_selector(panel_cont, tr("Z (mm) - PA (mm/s)"),
 		     {"0.01", "0.05", "0.10", ""}, 0, 30, 15, &FineTunePanel::_handle_callback, this)
-  , multipler_selector(panel_cont, "Multipler Step (%)",
+  , multipler_selector(panel_cont, tr("Multipler Step (%)"),
 		       {"1", "5", "10", "25", ""}, 0, 40, 15, &FineTunePanel::_handle_callback, this)
   , z_offset(values_cont, &home_z, 150, 100, 15, "0.0 mm")
   , pa(values_cont, &pa_plus_img, 150, 100, 15, "0.0 mm/s")
@@ -157,7 +158,7 @@ void FineTunePanel::foreground() {
   if (!v.is_null()) {
     z_offset.update_label(KUtils::short_measure(v.template get<double>(), "mm").c_str());
   }
-  lv_label_set_text(zoffset_note, offset_is_saved() ? "Kept on restart" : "Lost on restart");
+  lv_label_set_text(zoffset_note, offset_is_saved() ? tr("Kept on restart") : tr("Lost on restart"));
 
   v = State::get_instance()->get_data(
 		"/printer_state/extruder/pressure_advance"_json_pointer);

@@ -1,4 +1,5 @@
 #include "numpad.h"
+#include "i18n.h"
 #include "widget_handle.h"
 #include "utils.h"
 #include "spdlog/spdlog.h"
@@ -68,7 +69,7 @@ void Numpad::set_callback(std::function<void(double)> cb) {
 void Numpad::set_range(double min, double max) {
   min_value = min;
   max_value = max;
-  lv_textarea_set_placeholder_text(input, fmt::format("{:g} to {:g}", min, max).c_str());
+  lv_textarea_set_placeholder_text(input, trf("{:g} to {:g}", min, max).c_str());
 }
 
 void Numpad::handle_input(lv_event_t *e) {
