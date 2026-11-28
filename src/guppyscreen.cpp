@@ -1,6 +1,7 @@
 #include "guppyscreen.h"
 
 #include "config.h"
+#include "i18n.h"
 #include "utils.h"
 #include "lv_drivers/display/fbdev.h"
 #include "lv_drivers/indev/evdev.h"
@@ -88,6 +89,9 @@ GuppyScreen *GuppyScreen::init(std::function<void(lv_color_t, lv_color_t)> hal_i
 #endif  // GUPPYSCREEN_VERSION
 
   spdlog::info("DPI: {}", LV_DPI_DEF);
+
+  // Before any panel is built, since every label is set at construction.
+  i18n::init();
 
   // Before anything creates a libhv client. Nothing here builds a wss:// or
   // https:// url today, so on a printer with no trust store this only logs.
