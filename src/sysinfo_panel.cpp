@@ -89,6 +89,49 @@ static int32_t choice_index(const std::vector<Choice> &choices, int32_t value) {
   return -1;
 }
 
+// One setting per row: a label that takes what is left and wraps, then its
+// control. The label used to be aligned left and the control right inside the
+// same box, so a long label ran underneath the control, which a translation
+// does as soon as it is longer than the English.
+static lv_obj_t *setting_row(lv_obj_t *row, lv_obj_t *control, const char *text) {
+  lv_obj_set_size(row, LV_PCT(100), LV_SIZE_CONTENT);
+  lv_obj_set_style_pad_all(row, 0, 0);
+  lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+
+  lv_obj_t *l = lv_label_create(row);
+  lv_label_set_text(l, text);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+  lv_obj_set_flex_grow(l, 1);
+  // The label is created after the control, so move it in front of it.
+  lv_obj_move_to_index(l, 0);
+  return l;
+}
+
+// Wide enough for the longest option plus the arrow. LVGL draws a dropdown's
+// selected text unclipped from the left, so an option wider than the box ran
+// under the arrow; "10 Minutes" did in English already.
+static void fit_dropdown(lv_obj_t *dd) {
+  const lv_font_t *font = lv_obj_get_style_text_font(dd, LV_PART_MAIN);
+  lv_coord_t widest = 0;
+  for (uint32_t i = 0; i < lv_dropdown_get_option_cnt(dd); i++) {
+    char buf[128];
+    lv_dropdown_set_selected(dd, i);
+    lv_dropdown_get_selected_str(dd, buf, sizeof(buf));
+    lv_point_t size;
+    lv_txt_get_size(&size, buf, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    widest = LV_MAX(widest, size.x);
+  }
+  lv_point_t arrow;
+  lv_txt_get_size(&arrow, LV_SYMBOL_DOWN, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+  lv_coord_t pad = lv_obj_get_style_pad_left(dd, LV_PART_MAIN)
+    + lv_obj_get_style_pad_right(dd, LV_PART_MAIN)
+    + 2 * lv_obj_get_style_border_width(dd, LV_PART_MAIN);
+  lv_obj_set_width(dd, widest + arrow.x + pad + lv_obj_get_style_pad_column(lv_obj_get_parent(dd), 0));
+  lv_obj_set_style_max_width(dd, LV_PCT(60), LV_PART_MAIN);
+}
+
 SysInfoPanel::SysInfoPanel()
   : cont(lv_obj_create(lv_scr_act()))
   , left_cont(lv_obj_create(cont))
@@ -141,13 +184,10 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_set_flex_align(right_cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
 
   Config *conf = Config::get_instance();
-  lv_obj_t *l = lv_label_create(disp_sleep_cont);
-  lv_obj_set_size(disp_sleep_cont, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_all(disp_sleep_cont, 0, 0);
-  lv_label_set_text(l, tr("Display Sleep"));
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(display_sleep_dd, LV_ALIGN_RIGHT_MID, 0, 0);
+  setting_row(disp_sleep_cont, display_sleep_dd, tr("Display Sleep"));
   lv_dropdown_set_options(display_sleep_dd, choice_options(sleep_choices).c_str());
+  fit_dropdown(display_sleep_dd);
+  lv_dropdown_set_selected(display_sleep_dd, 0);
 
   auto v = conf->get_json("/display_sleep_sec");
   if (!v.is_null()) {
@@ -159,14 +199,11 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_add_event_cb(display_sleep_dd, &SysInfoPanel::_handle_callback,
 		      LV_EVENT_VALUE_CHANGED, this);
   
-  lv_obj_set_size(ll_cont, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_all(ll_cont, 0, 0);
-  l = lv_label_create(ll_cont);
-  lv_label_set_text(l, tr("Log Level"));
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(loglevel_dd, LV_ALIGN_RIGHT_MID, 0, 0);
+  setting_row(ll_cont, loglevel_dd, tr("Log Level"));
 
   lv_dropdown_set_options(loglevel_dd, fmt::format("{}", fmt::join(log_levels, "\n")).c_str());
+  fit_dropdown(loglevel_dd);
+  lv_dropdown_set_selected(loglevel_dd, 0);
 
   auto df = conf->get_json("/default_printer");
   json j_null;
@@ -184,13 +221,7 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_add_event_cb(loglevel_dd, &SysInfoPanel::_handle_callback,
 		      LV_EVENT_VALUE_CHANGED, this);
 
-  lv_obj_set_size(estop_toggle_cont, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_all(estop_toggle_cont, 0, 0);
-
-  l = lv_label_create(estop_toggle_cont);
-  lv_label_set_text(l, tr("Prompt Emergency Stop"));
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(prompt_estop_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
+  setting_row(estop_toggle_cont, prompt_estop_toggle, tr("Prompt Emergency Stop"));
 
   v = conf->get_json("/prompt_emergency_stop");
   if (!v.is_null()) {
@@ -207,13 +238,7 @@ SysInfoPanel::SysInfoPanel()
 		      LV_EVENT_VALUE_CHANGED, this);
 
     /* Z icon selection */
-  lv_obj_set_size(z_icon_toggle_cont, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_all(z_icon_toggle_cont, 0, 0);
-
-  l = lv_label_create(z_icon_toggle_cont);
-  lv_label_set_text(l, tr("Invert Z Arrows"));
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(z_icon_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
+  setting_row(z_icon_toggle_cont, z_icon_toggle, tr("Invert Z Arrows"));
 
   v = conf->get_json("/invert_z_arrows");
   if (!v.is_null()) {
@@ -231,13 +256,7 @@ SysInfoPanel::SysInfoPanel()
 		      LV_EVENT_VALUE_CHANGED, this);
 
   /* Update checking */
-  lv_obj_set_size(update_check_cont, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_all(update_check_cont, 0, 0);
-
-  l = lv_label_create(update_check_cont);
-  lv_label_set_text(l, tr("Check for Updates"));
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(update_check_toggle, LV_ALIGN_RIGHT_MID, 0, 0);
+  setting_row(update_check_cont, update_check_toggle, tr("Check for Updates"));
 
   v = conf->get_json("/update_check_enabled");
   // Default on. Absent means a config written before this existed.
@@ -250,14 +269,10 @@ SysInfoPanel::SysInfoPanel()
   lv_obj_add_event_cb(update_check_toggle, &SysInfoPanel::_handle_callback,
 		      LV_EVENT_VALUE_CHANGED, this);
 
-  lv_obj_set_size(update_interval_cont, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_all(update_interval_cont, 0, 0);
-
-  l = lv_label_create(update_interval_cont);
-  lv_label_set_text(l, tr("Check Every"));
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(update_interval_dd, LV_ALIGN_RIGHT_MID, 0, 0);
+  setting_row(update_interval_cont, update_interval_dd, tr("Check Every"));
   lv_dropdown_set_options(update_interval_dd, choice_options(update_choices).c_str());
+  fit_dropdown(update_interval_dd);
+  lv_dropdown_set_selected(update_interval_dd, 0);
 
   v = conf->get_json("/update_check_interval_hours");
   int32_t update_idx = v.is_number() ? choice_index(update_choices, v.template get<int32_t>()) : -1;
@@ -271,14 +286,11 @@ SysInfoPanel::SysInfoPanel()
 		      LV_EVENT_VALUE_CHANGED, this);
 
   // theme dropdown
-  lv_obj_set_size(theme_cont, LV_PCT(100), LV_SIZE_CONTENT);
-  lv_obj_set_style_pad_all(theme_cont, 0, 0);
-  l = lv_label_create(theme_cont);
-  lv_label_set_text(l, tr("Theme Color"));
-  lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
-  lv_obj_align(theme_dd, LV_ALIGN_RIGHT_MID, 0, 0);
+  setting_row(theme_cont, theme_dd, tr("Theme Color"));
 
   lv_dropdown_set_options(theme_dd, fmt::format("{}", fmt::join(themes, "\n")).c_str());
+  fit_dropdown(theme_dd);
+  lv_dropdown_set_selected(theme_dd, 0);
 
   v = conf->get_json("/theme");
   if (!v.is_null()) {

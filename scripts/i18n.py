@@ -2,10 +2,15 @@
 """Translation catalogs and the fonts that draw them.
 
     python3 -I scripts/i18n.py extract   tr("...") literals in src/ -> i18n/keys.txt
+    python3 -I scripts/i18n.py pseudo    i18n/keys.txt -> i18n/xx.json, see below
     python3 -I scripts/i18n.py gen       i18n/*.json -> src/i18n_catalog.cpp
     python3 -I scripts/i18n.py fonts     assets/fonts/guppy_*.c, needs npx and network
     python3 -I scripts/i18n.py check     what CI runs, no network
-    python3 -I scripts/i18n.py all       extract, gen, fonts, check
+    python3 -I scripts/i18n.py all       extract, pseudo, gen, fonts, check
+
+xx is a pseudo-locale: every string accented, padded by about 40% and
+bracketed. Pick it in the simulator to find labels that clip or wrap badly
+before a real translation does it on someone's printer.
 
 The catalogs are flat JSON objects keyed by the English text, plus a "_meta"
 object: {"_meta": {"name": "Русский", "reviewed": false}, "Back": "Назад"}.
@@ -70,12 +75,9 @@ CJK_SIZES = [10, 12, 14, 16, 20]
 
 # What every guppy_font_N covers before anything a catalog asks for: what
 # LVGL's own Montserrat build has, ASCII, the degree sign and the bullet. The
-# rest comes from the catalogs, character by character, and that matters for
-# more than size. LVGL takes a font's line height from its tallest glyph, so
-# adding all of Latin Extended-A for the sake of a few accented capitals made
-# every line of English 4px taller at size 20, which was enough to push the
-# last line of the file details off the panel. A capital with a tall accent
-# in a catalog still costs that, but only where it is used.
+# rest comes from the catalogs, character by character, so the fonts carry
+# only what is drawn. Line metrics are pinned separately, see
+# pin_line_metrics.
 BASE_RANGES = "0x20-0x7E,0xB0,0x2022"
 
 # LVGL's LV_SYMBOL_* set, copied from built_in_font_gen.py so the icons in our
@@ -253,7 +255,8 @@ def catalog_codepoints(cats, codes):
         cps.update(ord(c) for c in cat.get("_meta", {}).get("name", ""))
         for v in entries(cat, read_keys()).values():
             cps.update(ord(c) for c in v)
-    return cps
+    # Layout, not glyphs.
+    return cps - {0x09, 0x0A}
 
 
 def parse_ranges(spec):
@@ -338,6 +341,29 @@ def lv_font_conv(args, out):
         f.write(text)
 
 
+def pin_line_metrics(path, size):
+    """Give a generated font the line metrics of LVGL's own font at that size.
+
+    LVGL lays text out by a font's line_height and base_line, and lv_font_conv
+    takes those from the tallest glyph included. An accented capital or a
+    Cyrillic descender therefore made every line taller in every language,
+    English included, and a panel that fits in English lost its last line in
+    German. Pinned to the ASCII metrics, layout is the same in every language;
+    a glyph that reaches above the line draws into the label's extended draw
+    area, which LVGL sizes at a quarter of the line height for that reason.
+    """
+    ref = open(os.path.join(ROOT, "lvgl", "src", "font", "lv_font_montserrat_%d.c" % size),
+               encoding="utf-8").read()
+    text = open(path, encoding="utf-8").read()
+    for field in ("line_height", "base_line"):
+        want = re.search(r"\.%s = (-?\d+)," % field, ref).group(1)
+        text, n = re.subn(r"(\.%s = )-?\d+," % field, r"\g<1>%s," % want, text)
+        if n != 1:
+            die("could not pin %s in %s" % (field, path))
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
 def cmd_fonts():
     os.makedirs(FONT_DIR, exist_ok=True)
     cats = load_catalogs()
@@ -382,6 +408,7 @@ def cmd_fonts():
         args = ["--size", str(size), "--font", MONTSERRAT, "-r", ranges_arg(latin),
                 "--font", FONTAWESOME, "-r", SYMBOLS]
         lv_font_conv(args + (["--lv-fallback", chain[1]] if len(chain) > 1 else []), out)
+        pin_line_metrics(out, size)
         print("wrote", os.path.relpath(out, ROOT))
         for i, (name, _, _, path, take) in enumerate(fallbacks if size in CJK_SIZES else []):
             out = os.path.join(FONT_DIR, chain[i + 1] + ".c")
@@ -397,6 +424,30 @@ def cmd_fonts():
                       for n, u, h, _, t in fallbacks],
     }
     write_if_changed(MANIFEST, json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+
+
+PSEUDO_ACCENTS = str.maketrans("aeiouAEIOUcnyCNY", "àéîõüÀÉÎÕÜçñýÇÑÝ")
+
+
+def pseudo(en):
+    """Accented and about 40% longer, bracketed so a clipped end shows."""
+    out = []
+    for part in re.split(r"(\{[^{}]*\}|\n)", en):
+        if not part.strip() or re.fullmatch(r"\{[^{}]*\}|\n", part):
+            out.append(part)
+            continue
+        out.append(part.translate(PSEUDO_ACCENTS) + "~" * max(1, round(len(part.strip()) * 0.4)))
+    return "[" + "".join(out) + "]"
+
+
+def cmd_pseudo():
+    # xx is for finding overflow, not for anyone to read. It is generated, so
+    # it always covers every key, which is what makes it useful for that.
+    cat = {"_meta": {"name": "Pseudo (xx)", "reviewed": True}}
+    for k in read_keys():
+        cat[k] = pseudo(k)
+    body = json.dumps(cat, ensure_ascii=False, indent=1) + "\n"
+    write_if_changed(os.path.join(CATALOGS, "xx.json"), body)
 
 
 def cmd_check():
@@ -460,11 +511,12 @@ def cmd_check():
 
 
 def main():
-    cmds = {"extract": cmd_extract, "gen": cmd_gen, "fonts": cmd_fonts, "check": cmd_check}
+    cmds = {"extract": cmd_extract, "pseudo": cmd_pseudo, "gen": cmd_gen,
+            "fonts": cmd_fonts, "check": cmd_check}
     if len(sys.argv) != 2 or sys.argv[1] not in list(cmds) + ["all"]:
-        die("usage: i18n.py {extract|gen|fonts|check|all}")
+        die("usage: i18n.py {extract|pseudo|gen|fonts|check|all}")
     if sys.argv[1] == "all":
-        for c in ("extract", "gen", "fonts", "check"):
+        for c in ("extract", "pseudo", "gen", "fonts", "check"):
             cmds[c]()
     else:
         cmds[sys.argv[1]]()
