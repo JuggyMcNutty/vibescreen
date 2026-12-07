@@ -23,11 +23,12 @@ has_moonraker() {
 
 get_klipper_paths() {
     KLIPPER_PATH=`curl -s localhost:7125/printer/info | jq -r .result.klipper_path`
-    if [ "$KLIPPER_PATH" = "null" ]; then
-	# jq answers with the literal string "null", and leaving it in place
-	# builds every path below from it, so install_guppy_goodies would
-	# copy into null/klipper/extras. Assign the default before printing,
-	# the way installer.sh does.
+    if [ -z "$KLIPPER_PATH" -o "$KLIPPER_PATH" = "null" ]; then
+	# jq answers with the literal string "null" for a JSON null, and with
+	# nothing at all when curl is refused and jq gets empty input. Leaving
+	# either in place builds every path below from it, so
+	# install_guppy_goodies would copy into null/klipper/extras. Assign
+	# the default before printing, the way installer.sh does.
 	KLIPPER_PATH="${HOME}/klipper"
 	printf "${green} Falling back to klipper path: $KLIPPER_PATH ${white}\n"
     fi
@@ -40,8 +41,8 @@ get_klipper_paths() {
 
 
     CONFIG_FILE=`curl -s localhost:7125/printer/info | jq -r .result.config_file`
-    if [ "$CONFIG_FILE" = "null" ]; then
-	# Same "null" trap as the klipper path. CONFIG_DIR is derived from
+    if [ -z "$CONFIG_FILE" -o "$CONFIG_FILE" = "null" ]; then
+	# Same empty-or-"null" trap as the klipper path. CONFIG_DIR is derived from
 	# CONFIG_FILE below by dirname, so the default has to be file-shaped:
 	# a bare directory would put CONFIG_DIR one level too high and every
 	# path install_guppy_goodies derives from it with it.
