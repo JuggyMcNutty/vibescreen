@@ -271,7 +271,8 @@ void BeltsCalibrationPanel::check_timeouts() {
   const uint32_t limit = 15 * 60 * 1000;
 
   if (run != RunState::idle && lv_tick_elaps(run_since) > limit) {
-    std::lock_guard<std::mutex> lock(lv_lock);
+    // No lv_lock here: this runs from an lv_timer callback, where the main
+    // loop already holds it and the mutex is not recursive.
     abandon_run(tr("The printer stopped reporting on the belt test. "
 		   "Check the Klipper log."));
   }
