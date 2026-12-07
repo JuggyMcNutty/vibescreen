@@ -9,7 +9,7 @@ KLIPPER_PATH="${HOME}/klipper"
 KLIPPY_EXTRA_DIR=$KLIPPER_PATH/klippy/extras
 GCODE_SHELL_CMD=$KLIPPY_EXTRA_DIR/gcode_shell_command.py
 SHAPER_CONFIG=$KLIPPY_EXTRA_DIR/calibrate_shaper_config.py
-CONFIG_FILE="${HOME}/printer_data/config"
+CONFIG_FILE="${HOME}/printer_data/config/printer.cfg"
 PRINTER_DATA_DIR="${HOME}/printer_data"
 GUPPY_DIR="${HOME}/guppyscreen"
 
@@ -42,13 +42,14 @@ get_klipper_paths() {
     CONFIG_FILE=`curl -s localhost:7125/printer/info | jq -r .result.config_file`
     if [ "$CONFIG_FILE" = "null" ]; then
 	# Same "null" trap as the klipper path. CONFIG_DIR is derived from
-	# CONFIG_FILE below, so assign first and let the dirname produce the
-	# directory the message prints.
-	CONFIG_FILE="${HOME}/printer_data/config"
+	# CONFIG_FILE below by dirname, so the default has to be file-shaped:
+	# a bare directory would put CONFIG_DIR one level too high and every
+	# path install_guppy_goodies derives from it with it.
+	CONFIG_FILE="${HOME}/printer_data/config/printer.cfg"
     fi
 
     CONFIG_DIR=$(dirname "$CONFIG_FILE")
-    if [ "$CONFIG_FILE" = "${HOME}/printer_data/config" ]; then
+    if [ "$CONFIG_FILE" = "${HOME}/printer_data/config/printer.cfg" ]; then
 	printf "${green} Falling back to config dir: $CONFIG_DIR ${white}\n"
     fi
     PRINTER_DATA_DIR=$(dirname "$CONFIG_DIR")    
