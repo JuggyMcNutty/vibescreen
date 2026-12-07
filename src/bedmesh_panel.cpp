@@ -486,9 +486,10 @@ void BedMeshPanel::handle_profile_action(lv_event_t *e) {
     const char *profile_name = lv_table_get_cell_value(profile_table, row, 0);
     spdlog::trace("selected {}, {}, value {}", row, col, profile_name);
     if (col == 2) {
-      // delete profile
+      // delete profile. Confirmed, because the delete is REMOVE plus
+      // SAVE_CONFIG and a one-tap SAVE_CONFIG ends any print in progress.
       spdlog::trace("delete mesh {}", profile_name);
-      ws.gcode_script(fmt::format("BED_MESH_PROFILE REMOVE=\"{}\"\nSAVE_CONFIG", profile_name));
+      confirm_delete_profile(profile_name);
     } else if (col == 1 && selected != NULL && strlen(selected) != 0) {
       // load profile
       spdlog::trace("selected {}, load mesh {}", strlen(selected), profile_name);
@@ -499,6 +500,51 @@ void BedMeshPanel::handle_profile_action(lv_event_t *e) {
       // display mesh info and refresh bed mesh matrix
     }
       
+  }
+}
+
+void BedMeshPanel::confirm_delete_profile(const std::string &profile_name) {
+  // Same shape as ButtonContainer's prompt, which this action has no
+  // ButtonContainer to hang off: the delete comes from a table cell.
+  static const char * btns[] = {tr("Confirm"), tr("Cancel"), ""};
+
+  pending_delete = profile_name;
+
+  lv_obj_t *mbox = lv_msgbox_create(NULL, NULL,
+      trf("Are you sure you want to delete mesh {}?\n"
+          "Klipper restarts, which stops any print.", profile_name).c_str(),
+      btns, false);
+  lv_obj_t *msg = ((lv_msgbox_t*)mbox)->text;
+  lv_obj_set_style_text_align(msg, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_set_width(msg, LV_PCT(100));
+  lv_obj_center(msg);
+
+  lv_obj_t *btnm = lv_msgbox_get_btns(mbox);
+  lv_btnmatrix_set_btn_ctrl(btnm, 0, LV_BTNMATRIX_CTRL_CHECKED);
+  lv_btnmatrix_set_btn_ctrl(btnm, 1, LV_BTNMATRIX_CTRL_CHECKED);
+  lv_obj_add_flag(btnm, LV_OBJ_FLAG_FLOATING);
+  lv_obj_align(btnm, LV_ALIGN_BOTTOM_MID, 0, 0);
+
+  auto hscale = (double)lv_disp_get_physical_ver_res(NULL) / 480.0;
+
+  lv_obj_set_size(btnm, LV_PCT(90), 50 *hscale);
+  lv_obj_set_size(mbox, LV_PCT(50), LV_PCT(35));
+  lv_obj_center(mbox);
+
+  lv_obj_add_event_cb(mbox, &BedMeshPanel::_handle_delete_confirm,
+                      LV_EVENT_VALUE_CHANGED, this);
+}
+
+void BedMeshPanel::handle_delete_confirm(lv_event_t *e) {
+  lv_obj_t *mbox = lv_obj_get_parent(lv_event_get_target(e));
+  uint32_t active = lv_msgbox_get_active_btn(mbox);
+  // Close before the gcode goes out: the button that confirmed is going away
+  // and nothing here may touch the box afterwards.
+  lv_msgbox_close(mbox);
+
+  if (active == 0) {
+    ws.gcode_script(fmt::format("BED_MESH_PROFILE REMOVE=\"{}\"\nSAVE_CONFIG",
+                                pending_delete));
   }
 }
 

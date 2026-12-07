@@ -29,6 +29,12 @@ class BedMeshPanel : public NotifyConsumer {
   void handle_prompt_cancel(lv_event_t *event);
   void handle_kb_input(lv_event_t *e);
   void handle_selector(lv_event_t *e);
+  // Deleting a profile is REMOVE plus SAVE_CONFIG, and SAVE_CONFIG restarts
+  // Klipper, so the tap is confirmed here instead of firing on one tap the
+  // way it used to. The confirmation is unconditional: it is not the
+  // emergency stop prompt, so no setting can turn it off.
+  void confirm_delete_profile(const std::string &profile_name);
+  void handle_delete_confirm(lv_event_t *e);
 
   static void _handle_callback(lv_event_t *event) {
     KGuard::event("BedMeshPanel::_handle_callback", [&] {
@@ -62,6 +68,13 @@ class BedMeshPanel : public NotifyConsumer {
     KGuard::event("BedMeshPanel::_handle_kb_input", [&] {
       BedMeshPanel *panel = (BedMeshPanel*)e->user_data;
       panel->handle_kb_input(e);
+    });
+  };
+
+  static void _handle_delete_confirm(lv_event_t *e) {
+    KGuard::event("BedMeshPanel::_handle_delete_confirm", [&] {
+      BedMeshPanel *panel = (BedMeshPanel*)e->user_data;
+      panel->handle_delete_confirm(e);
     });
   };
 
@@ -99,6 +112,8 @@ class BedMeshPanel : public NotifyConsumer {
   lv_obj_t *input;
   lv_obj_t *kb;
   std::string active_profile;
+  // The profile the open delete confirmation would remove.
+  std::string pending_delete;
   // Klipper reports both, and they answer different questions: probed is what
   // the probe measured, interpolated is what the mesh actually applies.
   std::vector<std::vector<double>> probed;

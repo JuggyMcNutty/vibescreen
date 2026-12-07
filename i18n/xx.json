@@ -29,6 +29,7 @@
  "Analysing {} resonance data.": "[Àñàlýsîñg ~~~~{} résõñàñçé dàtà.~~~~~~]",
  "Applied X {} at {:.1f} Hz, Y {} at {:.1f} Hz. Not saved, so a restart undoes it.": "[Àpplîéd X ~~~~{} àt ~{:.1f} Hz, Ý ~~{} àt ~{:.1f} Hz. Ñõt sàvéd, sõ à réstàrt üñdõés ît.~~~~~~~~~~~~~~~]",
  "Apply": "[Àpplý~~]",
+ "Are you sure you want to delete mesh {}?\nKlipper restarts, which stops any print.": "[Àré ýõü süré ýõü wàñt tõ délété mésh ~~~~~~~~~~~~~~{}?~\nKlîppér réstàrts, whîçh stõps àñý prîñt.~~~~~~~~~~~~~~~~]",
  "Are you sure you want to delete {}?": "[Àré ýõü süré ýõü wàñt tõ délété ~~~~~~~~~~~~{}?~]",
  "Auto": "[Àütõ~~]",
  "Back": "[Bàçk~~]",

@@ -25,6 +25,7 @@
 "Analysing {} resonance data.",
 "Applied X {} at {:.1f} Hz, Y {} at {:.1f} Hz. Not saved, so a restart undoes it.",
 "Apply",
+"Are you sure you want to delete mesh {}?\nKlipper restarts, which stops any print.",
 "Are you sure you want to delete {}?",
 "Auto",
 "Back",

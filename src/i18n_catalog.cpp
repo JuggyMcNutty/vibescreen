@@ -1983,6 +1983,7 @@ namespace {
     {"Analysing {} resonance data.", "[Àñàlýsîñg ~~~~{} résõñàñçé dàtà.~~~~~~]"},
     {"Applied X {} at {:.1f} Hz, Y {} at {:.1f} Hz. Not saved, so a restart undoes it.", "[Àpplîéd X ~~~~{} àt ~{:.1f} Hz, Ý ~~{} àt ~{:.1f} Hz. Ñõt sàvéd, sõ à réstàrt üñdõés ît.~~~~~~~~~~~~~~~]"},
     {"Apply", "[Àpplý~~]"},
+    {"Are you sure you want to delete mesh {}?\nKlipper restarts, which stops any print.", "[Àré ýõü süré ýõü wàñt tõ délété mésh ~~~~~~~~~~~~~~{}?~\nKlîppér réstàrts, whîçh stõps àñý prîñt.~~~~~~~~~~~~~~~~]"},
     {"Are you sure you want to delete {}?", "[Àré ýõü süré ýõü wàñt tõ délété ~~~~~~~~~~~~{}?~]"},
     {"Auto", "[Àütõ~~]"},
     {"Back", "[Bàçk~~]"},
@@ -2197,7 +2198,7 @@ const i18n::Language i18n::languages[] = {
   {"zh", "简体中文", false, lang_zh, 220},
   {"ja", "日本語", false, lang_ja, 219},
   {"ko", "한국어", false, lang_ko, 219},
-  {"xx", "Pseudo (xx)", true, lang_xx, 226},
+  {"xx", "Pseudo (xx)", true, lang_xx, 227},
 };
 
 const size_t i18n::language_count = sizeof(i18n::languages) / sizeof(i18n::languages[0]);
