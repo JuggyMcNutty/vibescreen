@@ -58,11 +58,10 @@ PrinterSelectContainer::PrinterSelectContainer(PrinterSelectPanel &ps,
               conf->set<std::string>("/default_printer", ((PrinterSelectContainer*)e->user_data)->name);
               conf->save();
 
-              auto init_script = conf->get<std::string>("/guppy_init_script");
-              const fs::path script(init_script);
-              if (fs::exists(script)) {
-                sp::call({init_script, "restart"});
-              }
+              // Through the shared helper: the local copy of this only knew
+              // the path form and silently did nothing for the Debian
+              // config's "service guppyscreen" command string.
+              KUtils::restart_guppy();
 
             }
 

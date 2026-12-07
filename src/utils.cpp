@@ -555,9 +555,25 @@ namespace KUtils {
   bool restart_guppy() {
     Config *conf = Config::get_instance();
     auto init_script = conf->get<std::string>("/guppy_init_script");
+    // The Debian template sets this to the command string "service
+    // guppyscreen" rather than a path, and sp::call maps each element of
+    // its list to one argv entry, so passing the string through would have
+    // execvp look for a program literally named "service guppyscreen" and
+    // fail ENOENT every time. Recognise the command form and run the real
+    // service binary with proper argv instead.
+    if (init_script.rfind("service guppyscreen", 0) == 0) {
+      for (const char *service : {"/usr/sbin/service", "/sbin/service"}) {
+        if (fs::exists(service)) {
+          sp::call({service, "guppyscreen", "restart"});
+          return true;
+        }
+      }
+      spdlog::warn("Failed to restart Guppy Screen: no service command found.");
+      return false;
+    }
     // "service guppyscreen" is a command rather than a path, which is why
     // the existence check alone was not enough on a K1.
-    if (fs::exists(fs::path(init_script)) || init_script.rfind("service guppyscreen", 0) == 0) {
+    if (fs::exists(fs::path(init_script))) {
       sp::call({init_script, "restart"});
       return true;
     }
