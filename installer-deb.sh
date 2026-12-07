@@ -24,6 +24,11 @@ has_moonraker() {
 get_klipper_paths() {
     KLIPPER_PATH=`curl -s localhost:7125/printer/info | jq -r .result.klipper_path`
     if [ "$KLIPPER_PATH" = "null" ]; then
+	# jq answers with the literal string "null", and leaving it in place
+	# builds every path below from it, so install_guppy_goodies would
+	# copy into null/klipper/extras. Assign the default before printing,
+	# the way installer.sh does.
+	KLIPPER_PATH="${HOME}/klipper"
 	printf "${green} Falling back to klipper path: $KLIPPER_PATH ${white}\n"
     fi
 
@@ -35,11 +40,17 @@ get_klipper_paths() {
 
 
     CONFIG_FILE=`curl -s localhost:7125/printer/info | jq -r .result.config_file`
-    if [ "$CONFIG_FILE" = "null" ]; then    
-	printf "${green} Falling back to config dir: $CONFIG_DIR ${white}\n"
+    if [ "$CONFIG_FILE" = "null" ]; then
+	# Same "null" trap as the klipper path. CONFIG_DIR is derived from
+	# CONFIG_FILE below, so assign first and let the dirname produce the
+	# directory the message prints.
+	CONFIG_FILE="${HOME}/printer_data/config"
     fi
 
     CONFIG_DIR=$(dirname "$CONFIG_FILE")
+    if [ "$CONFIG_FILE" = "${HOME}/printer_data/config" ]; then
+	printf "${green} Falling back to config dir: $CONFIG_DIR ${white}\n"
+    fi
     PRINTER_DATA_DIR=$(dirname "$CONFIG_DIR")    
     printf "${green} Found config dir: $CONFIG_DIR ${white}\n"
     printf "${green} Found printer_data dir: $PRINTER_DATA_DIR ${white}\n"
