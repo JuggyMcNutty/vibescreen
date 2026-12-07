@@ -1069,8 +1069,12 @@ The rule passes `$(LINK_MODE)` now, and not `$(LDFLAGS)`, since this program
 needs libhv and spdlog about as much as it needs a websocket.
 
 Existing Debian installs keep the broken unit until `installer-deb.sh` is run
-again. `update.sh` deliberately no-ops on a Debian install, so it will not
-repair this on its own.
+again. `update.sh` replaces the binary on a Debian install, but the Klipper
+file refresh that ships with it is K1-specific: `update.sh` now skips the
+`GuppyScreen` cfg copies off buildroot, because the K1 cfgs hardcode
+`/usr/data/printer_data/config` paths and would clobber the templated
+guppy_cmd.cfg `installer-deb.sh` wrote. The unit repair is not something
+either path does on its own.
 
 ---
 

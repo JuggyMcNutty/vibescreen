@@ -157,8 +157,9 @@ print(config)" 2>/dev/null)
     [ -n "$klipper_path" ] || klipper_path=/usr/share/klipper
     [ -n "$config_dir" ] || config_dir=/usr/data/printer_data/config
 
-    # Only touch an install that installer.sh has already set up. On anything
-    # else, including the Debian packaging, these files are not ours to place.
+    # Only touch an install that installer.sh has already set up. This check
+    # alone does not exclude the Debian packaging, which has its own
+    # GuppyScreen directory, so the cfg copy below is gated separately.
     [ -d "$config_dir/GuppyScreen" ] || return 0
 
     changed=0
@@ -181,9 +182,17 @@ print(config)" 2>/dev/null)
         changed=$((changed + 1))
     }
 
-    for f in "$GUPPY_DIR"/scripts/*.cfg; do
-        [ -f "$f" ] && install_file "$f" "$config_dir/GuppyScreen/$(basename "$f")"
-    done
+    # The K1 cfgs hardcode /usr/data/printer_data/config paths that do not
+    # exist on Debian, and installer-deb.sh puts a sed-templated
+    # guppy_cmd.cfg in the same GuppyScreen directory, so refreshing them
+    # would clobber it. K1 only, on the same check the restart guard at the
+    # bottom of this script uses. The .py files are the ones both installers
+    # place and carry no K1 paths, so they keep refreshing everywhere.
+    if grep -Fqs "ID=buildroot" /etc/os-release; then
+        for f in "$GUPPY_DIR"/scripts/*.cfg; do
+            [ -f "$f" ] && install_file "$f" "$config_dir/GuppyScreen/$(basename "$f")"
+        done
+    fi
     for f in "$GUPPY_DIR"/scripts/*.py; do
         [ -f "$f" ] && install_file "$f" "$config_dir/GuppyScreen/scripts/$(basename "$f")"
     done
