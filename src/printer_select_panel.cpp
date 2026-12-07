@@ -5,12 +5,7 @@
 #include "config.h"
 #include "utils.h"
 #include "hv/json.hpp"
-#include "subprocess.hpp"
 
-#include <experimental/filesystem>
-
-namespace fs = std::experimental::filesystem;
-namespace sp = subprocess;
 using json = nlohmann::json;
 
 LV_IMG_DECLARE(back);
